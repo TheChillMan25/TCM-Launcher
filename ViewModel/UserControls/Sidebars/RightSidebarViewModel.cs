@@ -1,6 +1,8 @@
 using CmlLib.Core.Auth;
+using Google.Cloud.Firestore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Media;
 using TCM_Launcher.Core.Utils;
 using TCM_Launcher.Interfaces;
@@ -144,6 +146,10 @@ namespace TCM_Launcher.ViewModel.UserControls.Sidebars
         {
             if (microsoftService.MSession == null || string.IsNullOrEmpty(microsoftService.MSession.UUID)) return;
 
+            if (firebaseService.GetFirestoreDB() == null)
+            {
+                await firebaseService.InitializeFirebaseAsync();
+            }
             await firebaseService.ListenToRequestsAsync(
                 microsoftService.MSession.UUID,
                 onAdded: request =>

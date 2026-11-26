@@ -238,17 +238,20 @@ namespace TCM_Launcher.ViewModel
                     vm.Status = update.status;
                 });
 
-                progress.Report((10, "Starting initialization"));
+                progress.Report((10, "Loading..."));
                 versionService.StartVersionCheck();
                 appSettingsService.StartLoadingSettings();
-                progress.Report((30, "Checking profiles and versions"));
-                await profilesViewModel.Initialize();
-                progress.Report((60, "Communicating with Microsoft servers"));
-                await RightSidebarViewModel.MicrosoftLoginAsync(true);
-                progress.Report((90, "Connecting to backend services"));
-                await RightSidebarViewModel.InitializeListener();
+
+                async Task InitAuthAndFirebase()
+                {
+                    await RightSidebarViewModel.MicrosoftLoginAsync(true);
+                    await RightSidebarViewModel.InitializeListener();
+                }
+
+                await Task.WhenAll(profilesViewModel.Initialize(), InitAuthAndFirebase());
                 progress.Report((100, "Initialization successful"));
-                await Task.Delay(250);
+                await Task.Delay(150);
+
                 vm.OnPanelCloseRequested?.Invoke();
                 initialized = true;
             }

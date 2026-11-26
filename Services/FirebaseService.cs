@@ -95,11 +95,6 @@ namespace TCM_Launcher.Services
 
         public async Task ListenToRequestsAsync(string uuid, Action<FirestoreRequest> onAdded, Action<string> onRemoved)
         {
-            if(firestoreDb == null)
-            {
-                await InitializeFirebaseAsync();
-            }
-
             if (firestoreDb == null)
             {
                 Logger.Error("Cannot listen to requests: firestoreDb is not initialized.");
@@ -145,11 +140,6 @@ namespace TCM_Launcher.Services
 
         public async Task ListenToFriendsList(string uuid, Action<List<FirestoreUser>> onFriendsChanged)
         {
-            if(firestoreDb == null)
-            {
-                await InitializeFirebaseAsync();
-            }
-
             if (firestoreDb == null)
             {
                 Logger.Error("Cannot listen to friends list: firestoreDb is not initialized.");
@@ -196,7 +186,7 @@ namespace TCM_Launcher.Services
             CachedModpacks.Clear();
         }
 
-        private async Task InitializeFirebaseAsync()
+        public async Task InitializeFirebaseAsync()
         {
             string? token = await GetAuthTokenAsync();
             if (string.IsNullOrEmpty(token))
@@ -230,11 +220,6 @@ namespace TCM_Launcher.Services
 
         public async Task ListenToModpacksAsync(string uuid, Action<List<FirestoreModpack>> OnModpacksChanged)
         {
-            if(firestoreDb == null)
-            {
-                await InitializeFirebaseAsync();
-            }
-
             if (firestoreDb == null)
             {
                 Logger.Error("Cannot listen to modpacks: firestoreDb is not initialized.");
@@ -290,6 +275,11 @@ namespace TCM_Launcher.Services
                 }
             });
             activeListeners.Add(listener);
+        }
+
+        public FirestoreDb GetFirestoreDB()
+        {
+            return firestoreDb;
         }
     }
 }
