@@ -278,7 +278,7 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task ImportModpackAsync(string profileId, string? source = null)
+        public async Task ImportModpackAsync(string profileId, LoaderType loaderType, string? source = null)
         {
             try
             {
@@ -315,6 +315,7 @@ namespace TCM_Launcher.Services
                             var manifest = await JsonSerializer.DeserializeAsync<ProfileModpackManifest>(stream);
                             if (manifest != null)
                             {
+                                if (manifest.Dependencies.LoaderType != loaderType) throw new Exception("Uncompatible modloader.");
                                 manifest.LastUpdated = DateTime.Now;
                                 string destination = Path.Combine(profileFolder, Constants.ProfileManifest);
                                 await File.WriteAllTextAsync(destination, JsonSerializer.Serialize(manifest));
@@ -581,7 +582,7 @@ namespace TCM_Launcher.Services
                     else return null;
                 }
                 else p = await gameProfileService.GetProfileAsync(profileToUpdate.Id);
-                await ImportModpackAsync(p.Id, filePath);
+                await ImportModpackAsync(p.Id, p.LoaderType, filePath);
                 if (p != null && !update)
                 {
                     var profilesView = App.ServiceProvider.GetRequiredService<ProfilesViewModel>();
