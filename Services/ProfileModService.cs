@@ -368,6 +368,7 @@ namespace TCM_Launcher.Services
 
         public async Task<bool> IsVersionBindedToProfileAsync(string profileId, ModVersion version)
         {
+            if(version == null) return false;
             try
             {
                 var manifest = await LoadManifestAsync(profileId);
@@ -618,11 +619,13 @@ namespace TCM_Launcher.Services
                         if (!update)
                         {
                             await downloadedModpacksService.AddModpackAsync(modpack);
-                            await gameProfileService.UpdateProfileAsync(new GameProfile { Id = p.Id, ModpackId = modpack.Id });
+                            p.ModpackId = modpack.Id;
+                            await gameProfileService.UpdateProfileAsync(p);
                         }
                         else
                         {
-                            await gameProfileService.UpdateProfileAsync(new GameProfile { Id = p.Id, PackReleaseNumber = modpack.ReleaseNumber });
+                            p.PackReleaseNumber = modpack.ReleaseNumber;
+                            await gameProfileService.UpdateProfileAsync(p);
                             OnUpdatedModpack?.Invoke(modpack.Id);
                         }
                     }

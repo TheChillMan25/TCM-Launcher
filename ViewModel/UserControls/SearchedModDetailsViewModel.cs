@@ -160,19 +160,19 @@ namespace TCM_Launcher.ViewModel.UserControls
 				latest = CurseforgeVersions.FirstOrDefault()?.Version;
 				var isLatestCurseforgeBinded = await profileModService.IsVersionBindedToProfileAsync(ProfileId, latest);
 				IsLatestBindedToProfile = isLatestCurseforgeBinded;
-				if (isLatestCurseforgeBinded || ModrinthVersions.Count == 0) ModrinthVersionsVisible = false;
-			}
+				if (isLatestCurseforgeBinded && ModrinthVersions.Count == 0) ModrinthVersionsVisible = false;
+				else ModrinthVersionsVisible = true;
+            }
 			else
 			{
                 IsLatestBindedToProfile = isLatestModrinthBinded;
-				ModrinthVersionsVisible = true;
             }
 			InstallText = IsLatestBindedToProfile ? "Installed" : "Install";
         }
 
         public void BackToBrowse()
         {
-			OnBackToBrowseRequested?.Invoke(null, null, null, null);
+			OnBackToBrowseRequested?.Invoke(null, null, null, ProfileLoaderType);
         }
     }
 }
