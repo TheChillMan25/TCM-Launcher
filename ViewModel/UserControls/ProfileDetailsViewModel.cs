@@ -462,37 +462,40 @@ namespace TCM_Launcher.ViewModel.UserControls
             }
         }
 
-        public void UpdateProfileMods(List<ProfileModInfo> mods)
+        public async Task UpdateProfileMods(List<ProfileModInfo> mods)
         {
             if (!IsModded) return;
-            string modsFolder = Path.Combine(Constants.ProfilesPath, Profile.Id, "mods");
-            var existingFiles = Directory.Exists(modsFolder) ?
-                Directory.GetFiles(modsFolder).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase)
-                : new HashSet<string?>(StringComparer.OrdinalIgnoreCase);
-            var existingVmMap = ModsToShow.ToDictionary(vm => vm.Mod.Id);
-            var allUpdatedViewModels = mods.AsParallel().Select(modInfo =>
+            await Task.Run(() =>
             {
-                if (existingVmMap.TryGetValue(modInfo.Id, out var existingVm))
+                string modsFolder = Path.Combine(Constants.ProfilesPath, Profile.Id, "mods");
+                var existingFiles = Directory.Exists(modsFolder) ?
+                    Directory.GetFiles(modsFolder).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                    : new HashSet<string?>(StringComparer.OrdinalIgnoreCase);
+                var existingVmMap = ModsToShow.ToDictionary(vm => vm.Mod.Id);
+                var allUpdatedViewModels = mods.AsParallel().Select(modInfo =>
                 {
-                    existingVm.Mod = modInfo;
-                    return existingVm;
-                }
-                else
-                {
-                    var vm = App.ServiceProvider.GetRequiredService<ProfileModViewModel>();
-                    vm.Mod = modInfo;
-                    bool missingJar = !existingFiles.Contains(modInfo.FileName);
-                    vm.MissingJar = missingJar && vm.Mod.Source == ModSource.Imported;
-                    vm.OnModRemoveRequested = RemoveModFromProfile;
-                    vm.OnModSettingsRequested = OpenModSettings;
-                    vm.OnToggleModRequested = ToggleMod;
-                    vm.ModEnabled = modInfo.IsEnabled;
-                    return vm;
-                }
-            }).OrderBy(vm => vm.Mod.Name).ToList();
-            allProfileMods = allUpdatedViewModels;
-            ModsToShow = new(allUpdatedViewModels);
-            ModsCountText = $"{allProfileMods.Count} mods";
+                    if (existingVmMap.TryGetValue(modInfo.Id, out var existingVm))
+                    {
+                        existingVm.Mod = modInfo;
+                        return existingVm;
+                    }
+                    else
+                    {
+                        var vm = App.ServiceProvider.GetRequiredService<ProfileModViewModel>();
+                        vm.Mod = modInfo;
+                        bool missingJar = !existingFiles.Contains(modInfo.FileName);
+                        vm.MissingJar = missingJar && vm.Mod.Source == ModSource.Imported;
+                        vm.OnModRemoveRequested = RemoveModFromProfile;
+                        vm.OnModSettingsRequested = OpenModSettings;
+                        vm.OnToggleModRequested = ToggleMod;
+                        vm.ModEnabled = modInfo.IsEnabled;
+                        return vm;
+                    }
+                }).OrderBy(vm => vm.Mod.Name).ToList();
+                allProfileMods = allUpdatedViewModels;
+                ModsToShow = new(allUpdatedViewModels);
+                ModsCountText = $"{allProfileMods.Count} mods";
+            });
         }
     }
 }

@@ -473,7 +473,6 @@ namespace TCM_Launcher.Services
                     {
                         if (mod.Source != ModSource.Imported)
                         {
-                            
                             string targetName = mod.IsEnabled ? mod.FileName : mod.FileName + ".disabled";
                             await downloadService.DownloadFileAsync(mod.DownloadUrl, modsFolder, targetName);
                             int currentCompleted = Interlocked.Increment(ref downloaded);
@@ -570,7 +569,7 @@ namespace TCM_Launcher.Services
                 GameProfile? p = null;
                 if (!update)
                 {
-                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.LoaderType, manifest.Dependencies.LoaderVersion, manifest.ModpackId);
+                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.LoaderType, manifest.Dependencies.LoaderVersion, manifest.ModpackId, modpack.ReleaseNumber);
                     if (p != null)
                     {
                         var settings = await profileSettingsService.SetProfileSettingsAsync(new ProfileSettings

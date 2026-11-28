@@ -12,7 +12,7 @@ namespace TCM_Launcher.Services
 {
     public class GameProfileService : IGameProfileService
     {
-        public async Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null)
+        public async Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null, uint packReleaseNumber = 1)
         {
             try
             {
@@ -23,7 +23,7 @@ namespace TCM_Launcher.Services
                     MCVersion = mcVersion,
                     LoaderType = loaderType,
                     LoaderVersion = loaderVersion,
-                    PackReleaseNumber = 1,
+                    PackReleaseNumber = packReleaseNumber,
                     PlayTime = 0
                 };
 
