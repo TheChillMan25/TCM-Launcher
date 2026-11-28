@@ -6,6 +6,7 @@ using TCM_Launcher.Interfaces;
 using TCM_Launcher.Model.DB;
 using TCM_Launcher.Model.DB.Versions;
 using TCM_Launcher.MVVM.ViewModel;
+using TCML_Class_library;
 
 namespace TCM_Launcher.ViewModel.UserControls.Panels
 {
@@ -18,25 +19,46 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
             this.versionService = versionService;
         }
 
-        private VanillaVersion vanilla;
+        private bool isModloader;
+        public bool IsModloader
+        {
+            get { return isModloader; }
+            set { isModloader = value; OnPropertyChange(); }
+        }
+        private LoaderType loaderType = LoaderType.VANILLA;
+        /// <summary>
+        /// Type of the selected loader.
+        /// </summary>
+        public LoaderType LoaderType
+        {
+            get { return loaderType; }
+            set { loaderType = value; OnPropertyChange(); }
+        }
+        private string modLoaderVersionText;
+        public string ModLoaderVersionText
+        {
+            get { return modLoaderVersionText; }
+            set { modLoaderVersionText = value; OnPropertyChange(); }
+        }
 
+        private VanillaVersion vanilla;
         public VanillaVersion Vanilla
         {
             get { return vanilla; }
             set { vanilla = value; OnPropertyChange(); }
         }
-        private ForgeVersion forge;
-
-        public ForgeVersion Forge
+        private string loader;
+        /// <summary>
+        /// Currently selected modloader version
+        /// </summary>
+        public string LoaderVersion
         {
-            get { return forge; }
-            set { forge = value; OnPropertyChange(); }
+            get { return loader; }
+            set { loader = value; OnPropertyChange(); }
         }
 
-
-        private ObservableCollection<VanillaVersion> versions;
-
-        public ObservableCollection<VanillaVersion> Versions
+        private List<VanillaVersion> versions;
+        public List<VanillaVersion> Versions
         {
             get { return versions; }
             set 
@@ -45,32 +67,19 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
                 OnPropertyChange();
             }
         }
-
-        private ObservableCollection<ForgeVersion> forgeVersions;
-
-        public ObservableCollection<ForgeVersion> ForgeVersions
+        private List<string> loaderVersions;
+        public List<string> LoaderVersions
         {
-            get { return forgeVersions; }
+            get { return loaderVersions; }
             set 
             {
-                forgeVersions = value;
+                loaderVersions = value;
                 OnPropertyChange();
             }
         }
-
-        private bool hasForgeVersions;
-
-        public bool HasForgeVersions
-        {
-            get { return hasForgeVersions; }
-            set {
-                hasForgeVersions = value;
-                OnPropertyChange();
-            }
-        }
+        public bool HasLoaderVersions => LoaderVersions.Count > 0;
 
         private bool canCreate = true;
-
         public bool CanCreate
         {
             get { return canCreate; }
@@ -80,9 +89,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
             }
         }
 
-
         private string profileName;
-
         public string ProfileName
         {
             get { return profileName; }
@@ -100,24 +107,36 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
             {
                 await versionService.SyncTask;
             }
-            var loadedVersions = await versionService.GetVanillaVersions();
-
-            Versions = new ObservableCollection<VanillaVersion>(loadedVersions);
-            ForgeVersions = new();
+            Versions = await versionService.GetVanillaVersionsAsync();
+            LoaderVersions = new();
         }
 
-        public async Task UpdateForgeVersions(string mcVersion, string pName = "")
+        public async Task UpdateLoaderVersionsAsync(string mcVersion)
         {
             try
             {
-                var versions = await versionService.GetForgeVersions(mcVersion);
-                ForgeVersions = new ObservableCollection<ForgeVersion>(versions);
-                HasForgeVersions = ForgeVersions.Count > 0;
-                if (string.IsNullOrEmpty(pName) || pName.Contains("Forge")) ProfileName = string.Concat("Forge ", mcVersion);
+                switch (LoaderType)
+                {
+                    case LoaderType.FORGE:
+                        var forge = await versionService.GetLoaderVersionsAsync<ForgeVersion>(mcVersion, "Forge");
+                        LoaderVersions = forge.Select(v => v.VersionName).ToList();
+                        LoaderVersion = LoaderVersions[0];
+                        OnPropertyChange(nameof(HasLoaderVersions));
+                        break;
+                    case LoaderType.FABRIC:
+                        var fabric = await versionService.GetLoaderVersionsAsync<FabricVersion>(mcVersion, "Fabric");
+                        LoaderVersions = fabric.Select(f =>  f.VersionName).ToList();
+                        LoaderVersion = LoaderVersions[0];
+                        OnPropertyChange(nameof(HasLoaderVersions));
+                        break;
+                    default:
+                        break;
+                }
             }
             catch (Exception ex)
             {
-                HasForgeVersions = false;
+                LoaderVersions.Clear();
+                OnPropertyChange(nameof(HasLoaderVersions));
                 Logger.Error($"There was an exception during updating forge versions for minecraft {mcVersion}", ex);
                 MessageBox.Show($"An error occured during fetching forge versions.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
             }
@@ -130,13 +149,37 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
 
         public void CreateProfile()
         {
+            string loaderTypeText = LoaderType == LoaderType.VANILLA ? "Vanilla" : LoaderType == LoaderType.FORGE ? "Forge" : "Fabric";
+            string loaderVersionText = LoaderType != LoaderType.VANILLA ? $"-{LoaderVersion}" : string.Empty;
             var p = new GameProfile
             {
-                ProfileName = string.IsNullOrEmpty(ProfileName) ? $"Forge {Vanilla.VersionName}" : ProfileName,
+                ProfileName = string.IsNullOrEmpty(ProfileName) ? $"{loaderTypeText} {Vanilla.VersionName}{loaderVersionText}" : ProfileName,
                 MCVersion = vanilla.VersionName,
-                ForgeVersion = forge.VersionName,
+                LoaderType = LoaderType,
+                LoaderVersion = LoaderType != LoaderType.VANILLA ? LoaderVersion : null,
             };
             OnPanelCloseRequested?.Invoke(p);
+        }
+
+        public async Task SelectLoaderTypeAsync(LoaderType type)
+        {
+            if (LoaderType == type) return;
+            switch (type)
+            {
+                case LoaderType.VANILLA:
+                    IsModloader = false;
+                    break;
+                case LoaderType.FORGE:
+                    ModLoaderVersionText = "Forge version";
+                    IsModloader = true;
+                    break;
+                case LoaderType.FABRIC:
+                    ModLoaderVersionText = "Fabric version";
+                    IsModloader = true;
+                    break;
+            }
+            LoaderType = type;
+            if(Vanilla != null) await UpdateLoaderVersionsAsync(Vanilla.VersionName);
         }
     }
 }

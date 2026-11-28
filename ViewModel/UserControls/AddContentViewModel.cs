@@ -18,7 +18,7 @@ namespace TCM_Launcher.ViewModel.UserControls
         }
 
         public Func<GameProfile, Task>? OnCloseRequested { get; set; }
-        public Func<string, ModSearchResult, string, Task> OnModDetailsRequested { get; set; }
+        public Func<string, ModSearchResult, string, LoaderType, Task> OnModDetailsRequested { get; set; }
 
         private string searchText;
 		public string SearchText
@@ -61,6 +61,8 @@ namespace TCM_Launcher.ViewModel.UserControls
             set { searchResult = value; OnPropertyChange(); }
         }
 
+        public LoaderType LoaderType { get; set; }
+
         private ModSearchResultCardViewModel selectedSearchResult;
 
         public ModSearchResultCardViewModel SelectedSearchResult
@@ -90,7 +92,7 @@ namespace TCM_Launcher.ViewModel.UserControls
 
                 if (!string.IsNullOrWhiteSpace(SearchText))
                 {
-                    var result = await backendService.SearchModsAsync(SearchText, MCVersion, token);
+                   var result = await backendService.SearchModsAsync(SearchText, MCVersion, LoaderType, token);
                     var resVMs = result.Select(m =>
                     {
                         var cardVM = App.ServiceProvider.GetRequiredService<ModSearchResultCardViewModel>();
@@ -115,7 +117,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             if (SelectedSearchResult?.Mod == null) return;
             if (OnModDetailsRequested != null)
             {
-                await OnModDetailsRequested.Invoke(ProfileId, SelectedSearchResult.Mod, MCVersion);
+                await OnModDetailsRequested.Invoke(ProfileId, SelectedSearchResult.Mod, MCVersion, LoaderType);
             }
         }
 

@@ -5,6 +5,7 @@ using TCM_Launcher.Interfaces;
 using TCM_Launcher.Model.DB;
 using TCM_Launcher.MVVM.ViewModel;
 using TCM_Launcher.ViewModel.UserControls.ControlItems;
+using TCML_Class_library;
 
 namespace TCM_Launcher.ViewModel.UserControls.Panels
 {
@@ -17,6 +18,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
         private readonly IDownloadedModpacksService downloadedModpacksService;
         public string ProfileId { private get; set; }
         public string ProfileName { private get; set; }
+        public LoaderType LoaderType { get; set; }
         public string ProfileVersion { private get; set; }
         public string? ProfileModpackId { private get; set; }
         public string ButtonText { get; set; }
@@ -100,6 +102,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
         {
             ProfileId = profile.Id;
             ProfileName = profile.ProfileName;
+            LoaderType = profile.LoaderType;
             ProfileVersion = profile.MCVersion;
             ExportableMods = new(mods);
             ProfileModpackId = profile.ModpackId;
@@ -159,7 +162,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
                 }
                 packId = modpack.Id;
                 await downloadedModpacksService.AddModpackAsync(modpack);
-                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = ProfileId, ModpackId = modpack.Id });
+                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = ProfileId, ModpackId = modpack.Id, LoaderType = LoaderType });
             }
             Close(packId);
         }

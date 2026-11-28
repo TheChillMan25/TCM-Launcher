@@ -92,7 +92,7 @@ namespace TCM_Launcher.ViewModel.UserControls.ControlItems
 
         public void AddToProfile()
         {
-            OnAddToProfileRequested.Invoke(Version);
+            OnAddToProfileRequested?.Invoke(Version);
         }
 
         public async Task SetIsBindedToProfile()

@@ -6,12 +6,13 @@ using TCM_Launcher.Core.DBContext;
 using TCM_Launcher.Core.Utils;
 using TCM_Launcher.Interfaces;
 using TCM_Launcher.Model.DB;
+using TCML_Class_library;
 
 namespace TCM_Launcher.Services
 {
     public class GameProfileService : IGameProfileService
     {
-        public async Task<GameProfile> AddProfileAsync(string name, string mcVersion, string fVersion, string? modpackId = null)
+        public async Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null)
         {
             try
             {
@@ -20,18 +21,19 @@ namespace TCM_Launcher.Services
                 {
                     ProfileName = name,
                     MCVersion = mcVersion,
-                    ForgeVersion = fVersion,
+                    LoaderType = loaderType,
+                    LoaderVersion = loaderVersion,
                     PackReleaseNumber = 1,
                     PlayTime = 0
                 };
 
-                db.GameProfiles.Add(newProfile);
+                await db.GameProfiles.AddAsync(newProfile);
                 await db.SaveChangesAsync();
                 return newProfile;
             }
             catch(Exception ex)
             {
-                Logger.Error($"There was an exception thrown during adding profile to DB: ProfileName={name}, MCVersion={mcVersion}, ForgeVersion={fVersion}, ModpackId={modpackId}", ex);
+                Logger.Error($"There was an exception thrown during adding profile to DB: ProfileName={name}, MCVersion={mcVersion}, LoaderType={loaderType}, LoaderVersion={loaderVersion}, ModpackId={modpackId}", ex);
                 MessageBox.Show("An error occured during profile creation.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
                 return null;
             }
@@ -99,7 +101,8 @@ namespace TCM_Launcher.Services
                 {
                     profile.ProfileName = CheckUpdateData(updateData.ProfileName, profile.ProfileName);
                     profile.MCVersion = CheckUpdateData(updateData.MCVersion, profile.MCVersion);
-                    profile.ForgeVersion = CheckUpdateData(updateData.ForgeVersion, profile.ForgeVersion);
+                    profile.LoaderType = CheckUpdateData(updateData.LoaderType, profile.LoaderType);
+                    profile.LoaderVersion = CheckUpdateData(updateData.LoaderVersion, profile.LoaderVersion);
                     profile.FileName = CheckUpdateData(updateData.FileName, profile.FileName);
                     profile.Installed = CheckUpdateData(updateData.Installed, profile.Installed);
                     profile.ModpackId = CheckUpdateData(updateData.ModpackId, profile.ModpackId);
@@ -113,7 +116,7 @@ namespace TCM_Launcher.Services
             }
             catch (Exception ex)
             {
-                Logger.Error($"There was an exception thrown during updating profile: {updateData.Id}, Data: ProfileName={updateData.ProfileName}, MCVersion={updateData.MCVersion}, ForgeVersion={updateData.ForgeVersion}, FileName={updateData.FileName}, Installed={updateData.Installed}", ex);
+                Logger.Error($"There was an exception thrown during updating profile: {updateData.Id}, Data: ProfileName={updateData.ProfileName}, MCVersion={updateData.MCVersion}, ForgeVersion={updateData.LoaderVersion}, FileName={updateData.FileName}, Installed={updateData.Installed}", ex);
                 MessageBox.Show("An error occured during updation the profle.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
                 return null;
             }

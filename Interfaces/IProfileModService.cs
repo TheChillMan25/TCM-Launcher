@@ -7,12 +7,12 @@ namespace TCM_Launcher.Interfaces
     public interface IProfileModService
     {
         public event Action<string>? OnUpdatedModpack;
-        Task CreateProfileManifest(string profileId, string profileName, string mcVersion, string forgeVersion, string modpackId);
+        Task CreateProfileManifest(string profileId, string profileName, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId);
         Task<ProfileModpackManifest> LoadManifestAsync(string profileId);
         Task SaveManifestAsync(string profileId, ProfileModpackManifest manifest);
         Task ToggleModAsync(string profileId, ProfileModInfo mod, bool enable);
         Task<bool> SyncProfileModsAsync(string profileId, IProgress<double>? progress = null, IProgress<string>? status = null, string? serverAddress = null);
-        Task<List<ProfileModInfo>> AddModWithDependenciesAsync(string profileId, string mcVersion, ModDetails modDetails, ModVersion selectedVersion);
+        Task<List<ProfileModInfo>> AddModWithDependenciesAsync(string profileId, string mcVersion, ModDetails modDetails, ModVersion selectedVersion, LoaderType loaderType);
         Task<bool> IsVersionBindedToProfileAsync(string profileId, ModVersion version);
         Task<string?> RemoveModFromProfile(string profileId, string projectId);
         Task<string?> ExportModpackAsync(string profileId, string profileName, bool exportModJARs = true, List<ProfileModInfo>? mods = null, bool exportOnlyImportedFiles = false);

@@ -41,7 +41,7 @@ namespace TCM_Launcher.Services
         }
         public event Action<string>? OnUpdatedModpack;
 
-        public async Task<List<ProfileModInfo>> AddModWithDependenciesAsync(string profileId, string mcVersion, ModDetails modDetails, ModVersion selectedVersion)
+        public async Task<List<ProfileModInfo>> AddModWithDependenciesAsync(string profileId, string mcVersion, ModDetails modDetails, ModVersion selectedVersion, LoaderType loaderType)
         {
             try
             {
@@ -108,12 +108,14 @@ namespace TCM_Launcher.Services
                             depCurseforgeId, 
                             mcVersion, 
                             selectedVersion.Source,
+                            loaderType,
                             false
                         );
 
-                        if (depDetails != null && depDetails.Versions.Any())
+                        if (depDetails != null)
                         {
-                            var depVersion = depDetails.Versions.FirstOrDefault();
+                            ModVersion? depVersion = depDetails.ModrinthVersions.Any() ?
+                                depDetails.ModrinthVersions.FirstOrDefault() : depDetails.CurseforgeVersions.FirstOrDefault();
                             if (depVersion != null)
                             {
                                 processingQueue.Enqueue((depDetails, depVersion));
@@ -373,7 +375,7 @@ namespace TCM_Launcher.Services
                 string primaryFileName = version.Files.FirstOrDefault()?.FileName ?? "";
 
                 var existingVersion = manifest.Mods.FirstOrDefault(m => m.Id == version.ProjectId ||
-                (!string.IsNullOrEmpty(primaryFileName) && m.FileName == primaryFileName));
+                    (!string.IsNullOrEmpty(primaryFileName) && m.FileName == primaryFileName));
                 return existingVersion != null && existingVersion.Version == version.VersionNumber;
             }
             catch (Exception ex)
@@ -383,7 +385,7 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task CreateProfileManifest(string profileId, string profileName, string mcVersion, string forgeVersion, string modpackId)
+        public async Task CreateProfileManifest(string profileId, string profileName, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId)
         {
             string destPath = Path.Combine(Constants.ProfilesPath, profileId, Constants.ProfileManifest);
             try
@@ -394,7 +396,8 @@ namespace TCM_Launcher.Services
                     Dependencies = new ModpackDependency
                     {
                         MinecraftVersion = mcVersion,
-                        ForgeVersion = forgeVersion
+                        LoaderType = loaderType,
+                        LoaderVersion = loaderVersion,
                     },
                     ModpackId = modpackId
                 };
@@ -566,7 +569,7 @@ namespace TCM_Launcher.Services
                 GameProfile? p = null;
                 if (!update)
                 {
-                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.ForgeVersion, manifest.ModpackId);
+                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.LoaderType, manifest.Dependencies.LoaderVersion, manifest.ModpackId);
                     if (p != null)
                     {
                         var settings = await profileSettingsService.SetProfileSettingsAsync(new ProfileSettings
@@ -597,7 +600,7 @@ namespace TCM_Launcher.Services
                     };
                     profilesView.Installs.Add(installVm);
 
-                    var fileName = await launcherService.Value.CreateProfileAsync(p.Id, p.MCVersion, p.ForgeVersion, progress, status, visible);
+                    var fileName = await launcherService.Value.CreateProfileAsync(p.Id, p.MCVersion, p.LoaderType, p.LoaderVersion, progress, status, visible);
                     if (fileName != null)
                     {
                         p.Installed = true;

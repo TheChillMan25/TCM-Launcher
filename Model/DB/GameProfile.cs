@@ -8,7 +8,8 @@ namespace TCM_Launcher.Model.DB
         public string Id { get; set; } = Guid.NewGuid().ToString();
         public string? ProfileName { get; set; }
         public string? MCVersion { get; set; }
-        public string? ForgeVersion { get; set; }
+        public LoaderType LoaderType { get; set; }
+        public string? LoaderVersion { get; set; }
         public string? FileName { get; set; }
         public bool? Installed { get; set; }
         public uint? PackReleaseNumber { get; set; }

@@ -34,7 +34,7 @@ namespace TCM_Launcher.ViewModel.UserControls
         }
 
         public Action<string>? OnDeleteRequested { get; set; }
-        public Func<string, string, string, Task>? ShowContentBorwserRequested { get; set; }
+        public Func<string?, string?, string?, LoaderType?, Task>? ShowContentBorwserRequested { get; set; }
         public Action<string, bool>? OnLaunch { get; set; }
 
         private GameProfile profile;
@@ -47,14 +47,16 @@ namespace TCM_Launcher.ViewModel.UserControls
                 OnPropertyChange();
                 if(profile != null)
                 {
-                    HeaderText = $"Forge {profile?.MCVersion}";
+                    string loader = Constants.GetLoaderName(Profile.LoaderType);
+                    string loaderVersion = Profile.LoaderVersion != null ? $"-{Profile.LoaderVersion}" : string.Empty;
+                    HeaderText = $"{loader} {profile?.MCVersion}{loaderVersion}";
                     IsEnable = (profile.Installed == true && !profile.IsPlaying);
                     PlayButtonText = profile.IsPlaying ? "Running" : "Play";
                 }
             }
         }
 
-
+        public bool IsModded => Profile.LoaderType != LoaderType.VANILLA;
         private List<ProfileModViewModel> allProfileMods = new();
         private ObservableCollection<ProfileModViewModel> modsToShow = new();
         public ObservableCollection<ProfileModViewModel> ModsToShow
@@ -312,7 +314,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             if (profileToLaunch == null) return;
             try
             {
-                await CheckForModpackUpdateAsync();
+                if (IsModded) await CheckForModpackUpdateAsync();
                 profileToLaunch.IsPlaying = true;
                 if (Profile?.Id == profileToLaunch.Id)
                 {
@@ -332,7 +334,7 @@ namespace TCM_Launcher.ViewModel.UserControls
                 var dif = (DateTime.Now - startTime).TotalSeconds;
                 Profile.PlayTime += dif;
                 Playtime = PlaytimeConverter.ConvertToString(Profile.PlayTime ?? 0d);
-                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = Profile.Id, PlayTime = Profile.PlayTime });
+                await gameProfileService.UpdateProfileAsync(Profile);
             }
             finally
             {
@@ -348,16 +350,18 @@ namespace TCM_Launcher.ViewModel.UserControls
 
         public void ShowContentBorwser()
         {
-            ShowContentBorwserRequested?.Invoke(Profile.Id, Profile.ProfileName, Profile.MCVersion);
+            ShowContentBorwserRequested?.Invoke(Profile.Id, Profile.ProfileName, Profile.MCVersion, Profile.LoaderType);
         }
 
         public async Task ExportModpackAsync()
         {
+            if (!IsModded) return;
             var modpackId = await overlayService.ShowExportModpackPanelAsync(Profile, allProfileMods);
             if (modpackId != null) Profile.ModpackId = modpackId;
         }
         public async Task ImportModpackAsync()
         {
+            if (!IsModded) return;
             await profileModService.ImportModpackAsync(Profile.Id);
             await LoadProfileModsAsync();
         }
@@ -367,13 +371,15 @@ namespace TCM_Launcher.ViewModel.UserControls
             {
                 Profile = p;
                 Playtime = PlaytimeConverter.ConvertToString(Profile.PlayTime ?? 0d);
+                if (IsModded)
+                {
+                    profileModService.OnUpdatedModpack -= OnModpackUpdatedAsync; 
+                    profileModService.OnUpdatedModpack += OnModpackUpdatedAsync;
 
-                profileModService.OnUpdatedModpack -= OnModpackUpdatedAsync; 
-                profileModService.OnUpdatedModpack += OnModpackUpdatedAsync;
+                    await CheckForModpackUpdateAsync();
 
-                await CheckForModpackUpdateAsync();
-
-                _ = LoadProfileModsAsync();
+                    _ = LoadProfileModsAsync();
+                }
             }
         }
 
@@ -398,6 +404,7 @@ namespace TCM_Launcher.ViewModel.UserControls
 
         public async Task OpenModSettings(ProfileModViewModel model)
         {
+            if (!IsModded) return;
             var result = await overlayService.ShowModSettingsPanel(model.Mod);
             if (result != null)
             {
@@ -420,6 +427,7 @@ namespace TCM_Launcher.ViewModel.UserControls
         /// <returns></returns>
         public async Task ImportModAsync()
         {
+            if (!IsModded) return;
             var result = await overlayService.ShowModImportPanel();
             if (result != null)
             {
@@ -443,6 +451,7 @@ namespace TCM_Launcher.ViewModel.UserControls
 
         private async Task ToggleMod(ProfileModInfo mod, bool enable)
         {
+            if (!IsModded) return;
             try
             {
                 await profileModService.ToggleModAsync(Profile.Id, mod, enable);
@@ -455,6 +464,7 @@ namespace TCM_Launcher.ViewModel.UserControls
 
         public void UpdateProfileMods(List<ProfileModInfo> mods)
         {
+            if (!IsModded) return;
             string modsFolder = Path.Combine(Constants.ProfilesPath, Profile.Id, "mods");
             var existingFiles = Directory.Exists(modsFolder) ?
                 Directory.GetFiles(modsFolder).Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase)

@@ -5,12 +5,15 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:TCM_Launcher.View.UserControls.Panels"
              xmlns:userControls="clr-namespace:TCM_Launcher.View.UserControls"
+             xmlns:converters="clr-namespace:TCM_Launcher.Core.Utils.Converters"
              mc:Ignorable="d"
-             Height="400" 
+             Height="450" 
              Width="350"
              VerticalAlignment="Center"
              HorizontalAlignment="Center">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <converters:StringEqualsToVisibilityConverter x:Key="StrEqToVis"/>
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="#f2c480"/>
             <Setter Property="FontFamily" Value="Calibri"/>
@@ -74,23 +77,130 @@
                 UpdateSourceTrigger=PropertyChanged}"
                       Height="40"
                       Margin="5"
-                     FontSize="18"
+                      FontSize="18"
                       DisplayMemberPath="VersionName"
                       SelectionChanged="VersionCombo_SelectionChanged" 
                       SelectedIndex="0"/>
-            <TextBlock Text="Forge version"/>
-            <ComboBox Name="ForgeVersionCombo" 
-                      ItemsSource="{Binding ForgeVersions, 
+            <Grid>
+                <Grid.Resources>
+                    <Style x:Key="VersionButton"
+                           BasedOn="{StaticResource ButtonWithIcon}"
+                           TargetType="Button">
+                        <Setter Property="Margin" Value="2"/>
+                        <Setter Property="Padding" Value="5"/>
+                        <Setter Property="Height" Value="35"/>
+                    </Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="18"/>
+                    </Style>
+                </Grid.Resources>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="VanillaButton"
+                        Style="{StaticResource VersionButton}"
+                        Tag="0"
+                        Grid.Column="0"
+                        Click="SelectVersion_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Data="{StaticResource TickIcon}"
+                              Stroke="#333"
+                              StrokeThickness="2"
+                              Width="15"
+                              Height="15"
+                              Stretch="Uniform"
+                              Visibility="{
+                                Binding LoaderType, 
+                                Converter={StaticResource StrEqToVis},
+                                ConverterParameter=0,
+                                FallbackValue=Visible,
+                                TargetNullValue=Visible}"/>
+                        <TextBlock Text="Vanilla"
+                                   Grid.Column="1"
+                                   Margin="5 0 0 0"
+                                   Foreground="#333"/>
+                    </Grid>
+                </Button>
+                <Button x:Name="ForgeButton"
+                        Style="{StaticResource VersionButton}"
+                        Tag="1"
+                        Grid.Column="1" 
+                        Click="SelectVersion_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Data="{StaticResource TickIcon}"
+                              Stroke="#333"
+                              StrokeThickness="2"
+                              Width="15"
+                              Height="15"
+                              Stretch="Uniform"
+                              Visibility="{
+                                  Binding LoaderType, 
+                                  Converter={StaticResource StrEqToVis},
+                                  ConverterParameter=1,
+                                  FallbackValue=Collapsed,
+                                  TargetNullValue=Collapsed}"/>
+                        <TextBlock Text="Forge"
+                                   Margin="5 0 0 0"
+                                   Grid.Column="1"
+                                   Foreground="#333"/>
+                    </Grid>
+                </Button>
+                <Button x:Name="FabricButton"
+                        Style="{StaticResource VersionButton}"
+                        Tag="2"
+                        Grid.Column="2"
+                        Click="SelectVersion_Click">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Data="{StaticResource TickIcon}"
+                              Stroke="#333"
+                              StrokeThickness="2"
+                              Width="15"
+                              Height="15"
+                              Stretch="Uniform"
+                              Visibility="{
+                                  Binding LoaderType, 
+                                  Converter={StaticResource StrEqToVis},
+                                  ConverterParameter=2,
+                                  FallbackValue=Collapsed,
+                                  TargetNullValue=Collapsed}"/>
+                        <TextBlock Text="Fabric"
+                                   Margin="5 0 0 0"
+                                   Grid.Column="1"
+                                   Foreground="#333"/>
+                    </Grid>
+                </Button>
+            </Grid>
+            <StackPanel Visibility="{Binding IsModloader,
+                Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding ModLoaderVersionText,
+                    TargetNullValue='XXX version',
+                    FallbackValue='XXX version'}"/>
+                <ComboBox Name="ForgeVersionCombo" 
+                      ItemsSource="{Binding LoaderVersions, 
                 UpdateSourceTrigger=PropertyChanged}"
-                      SelectedItem="{Binding Forge,
+                      SelectedItem="{Binding LoaderVersion,
                 UpdateSourceTrigger=PropertyChanged}"
                       Height="40"
                       Margin="5"
                       FontSize="18"
-                      DisplayMemberPath="VersionName" 
-                      IsEnabled="{Binding HasForgeVersions,
+                      IsEnabled="{Binding HasLoaderVersions,
                 UpdateSourceTrigger=PropertyChanged}"
                       SelectedIndex="0"/>
+            </StackPanel>
         </StackPanel>
         <Button Name="CreateProfileButton" 
                 Grid.Row="2" 

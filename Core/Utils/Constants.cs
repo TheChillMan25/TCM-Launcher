@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using TCML_Class_library;
 
 namespace TCM_Launcher.Core.Utils
 {
@@ -33,6 +34,19 @@ namespace TCM_Launcher.Core.Utils
             return string.IsNullOrEmpty(name) ? 
                 App.Current.Windows.OfType<T>().Any(w => w.IsVisible) :
                 App.Current.Windows.OfType<T>().Any(w => w.IsVisible && w.Name.Equals(name));
+        }
+
+        public static string GetLoaderName(LoaderType loaderType)
+        {
+            switch (loaderType)
+            {
+                case LoaderType.FORGE:
+                    return "Forge";
+                case LoaderType.FABRIC:
+                    return "Fabric";
+                default:
+                    return "Vanilla";
+            }
         }
     }
 }

@@ -7,8 +7,8 @@ namespace TCM_Launcher.Interfaces
     public interface IBackendService
     {
         public Func<string,bool,FirestoreModpack, bool, GameProfile?, Task> OnModpackDownloadedFromStorage { get; set; }
-        Task<List<ModSearchResult>> SearchModsAsync(string query, string mcVersion, CancellationToken cToken = default);
-        Task<ModDetails?> GetModDetailsAsync(string projectId, string modrinthId, string curseforgeId, string mcVersion, ModSource source, bool needDesc = true);
+        Task<List<ModSearchResult>> SearchModsAsync(string query, string mcVersion, LoaderType loaderType, CancellationToken cToken = default);
+        Task<ModDetails?> GetModDetailsAsync(string projectId, string modrinthId, string curseforgeId, string mcVersion, ModSource source, LoaderType loaderType, bool needDesc = true);
         Task<FirestoreModpack?> UploadModpackAsync(string filePath, string name, string version, string? modpackId, List<string> sharedWith, bool isUpdate = false);
         Task<FirebaseTokenData?> GetCustomTokenAsync();
         Task<List<FirestoreUser>?> SearchFriendsAsync(string username);

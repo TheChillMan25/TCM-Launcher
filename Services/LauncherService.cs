@@ -1,14 +1,17 @@
 ﻿using CmlLib.Core;
 using CmlLib.Core.Auth;
 using CmlLib.Core.Installer.Forge;
+using CmlLib.Core.ModLoaders.FabricMC;
 using CmlLib.Core.ProcessBuilder;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using TCM_Launcher.Core.Utils;
 using TCM_Launcher.Interfaces;
 using TCM_Launcher.Model.DB;
 using TCM_Launcher.ViewModel.UserControls.Panels;
+using TCML_Class_library;
 using static TCM_Launcher.Core.Utils.Constants;
 
 namespace TCM_Launcher.Services
@@ -17,27 +20,24 @@ namespace TCM_Launcher.Services
     {
         private readonly IProfileSettingsService profileSettingsService;
         private readonly IMicrosoftService microsoftService;
-        private readonly IGameProfileService gameProfileService;
         private readonly Lazy<IProfileModService> profileModService;
         private readonly IAppSettingsService appSettingsService;
         private readonly IOverlayService overlayService;
 
         public LauncherService(IProfileSettingsService profileSettingsService, 
-            IMicrosoftService microsoftService, 
-            IGameProfileService gameProfileService, 
+            IMicrosoftService microsoftService,
             IServiceProvider serviceProvider,
             IAppSettingsService appSettingsService,
             IOverlayService overlayService)
         {
             this.profileSettingsService = profileSettingsService;
-            this.gameProfileService = gameProfileService;
             this.microsoftService = microsoftService;
             this.profileModService = new Lazy<IProfileModService>(()=>serviceProvider.GetRequiredService<IProfileModService>());
             this.appSettingsService = appSettingsService;
             this.overlayService = overlayService;
         }
 
-        public async Task<string> CreateProfileAsync(string pId, string mcVersion, string fVersion, IProgress<double>? progress = null, IProgress<string>? status = null, IProgress<bool>? progressVisible = null)
+        public async Task<string?> CreateProfileAsync(string pId, string mcVersion, LoaderType loaderType, string? loaderVersion, IProgress<double>? progress = null, IProgress<string>? status = null, IProgress<bool>? progressVisible = null)
         {
             try
             {
@@ -52,11 +52,22 @@ namespace TCM_Launcher.Services
                         progress?.Report(percentage);
                     }
                 };
-                return await InstallForgeAsync(launcher, mcVersion, fVersion, progress, status, progressVisible);
+                switch (loaderType)
+                {
+                    case LoaderType.FORGE:
+                        return await InstallForgeAsync(launcher, mcVersion, loaderVersion, progress, status, progressVisible);
+                    case LoaderType.FABRIC:
+                        return await InstallFabricAsync(launcher, mcVersion, loaderVersion, progress, status, progressVisible);
+                    default:
+                        status?.Report("Installing game files");
+                        await launcher.InstallAsync(mcVersion);
+                        progressVisible?.Report(false);
+                        return mcVersion;
+                }
             }
             catch (Exception ex)
             {
-                Logger.Error($"There was an exception during creating profile with data: ProfileName={pId}, MCVersion={mcVersion}, ForgeVersion={fVersion}", ex);
+                Logger.Error($"There was an exception during creating profile with data: ProfileName={pId}, MCVersion={mcVersion}, LoaderType={loaderType}, LoaderVersion={loaderVersion}", ex);
                 throw;
             }
         }
@@ -176,8 +187,9 @@ namespace TCM_Launcher.Services
             }
             catch (Exception ex)
             {
+                progressVisible?.Report(false);
                 Logger.Error($"There was an exception during launching profile with id: {profile.Id}", ex);
-                MessageBox.Show("An error occured during launching game.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("An error occured during launching game. Try restarting the game AND/OR the launcher.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -207,12 +219,12 @@ namespace TCM_Launcher.Services
                     CancellationToken = CancellationToken.None,
                     SkipIfAlreadyInstalled = true,
                 };
-                var latestForgeInstallName = await fInstaller.Install(mcVersion, fVersion, installOptions);
+                var versionName = await fInstaller.Install(mcVersion, fVersion, installOptions);
                 status?.Report("Installing minecraft files");
-                await launcher.InstallAsync(latestForgeInstallName);
+                await launcher.InstallAsync(versionName);
                 Logger.Log($"Installing forge ({fVersion} for minecraft with version {mcVersion}) completed", "FORGE");
                 progressVisible?.Report(false);
-                return latestForgeInstallName;
+                return versionName;
             }
             catch (Exception ex)
             {
@@ -222,6 +234,31 @@ namespace TCM_Launcher.Services
             }
         }
 
+        private async Task<string> InstallFabricAsync(MinecraftLauncher launcher, string mcVersion, string fVersion, IProgress<double>? progress = null, IProgress<string>? status = null, IProgress<bool>? progressVisible = null)
+        {
+            try
+            {
+                Logger.Log($"Installing fabric {fVersion} files for minecraft version {mcVersion}", "FABRIC");
+                progress?.Report(10);
+                status?.Report("Installing fabric...");
+                var client = new HttpClient();
+
+                var fabricInstaller = new FabricInstaller(client);
+
+                var versionName = await fabricInstaller.Install(mcVersion, fVersion, launcher.MinecraftPath);
+                Logger.Log($"Successfully installed fabric {fVersion}", "FABRIC");
+
+                Logger.Log($"Installing minecraft files", "FABRIC");
+                await launcher.InstallAsync(versionName);
+                progressVisible?.Report(false);
+                return versionName;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"There was an exception when installing fabric version: {fVersion}.", ex);
+                throw;
+            }
+        }
         private MinecraftPath CreateProfilePath(string profileName)
         {
             string profilePath = Path.Combine(Constants.ProfilesPath, profileName);

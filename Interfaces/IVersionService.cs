@@ -6,7 +6,7 @@ namespace TCM_Launcher.Interfaces
     {
         Task SyncTask { get; }
         void StartVersionCheck();
-        Task<List<VanillaVersion>> GetVanillaVersions();
-        Task<List<ForgeVersion>> GetForgeVersions(string mcVersion);
+        Task<List<VanillaVersion>> GetVanillaVersionsAsync();
+        Task<List<T>> GetLoaderVersionsAsync<T>(string mcVersion, string loaderType) where T : LoaderVersionBase;
     }
 }

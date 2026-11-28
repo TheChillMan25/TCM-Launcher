@@ -55,6 +55,19 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Style x:Key="ComboBoxItemFocusVisual">
+    <Setter Property="Control.Template">
+        <Setter.Value>
+            <ControlTemplate>
+                <Rectangle Margin="2" 
+                           StrokeDashArray="1 2" 
+                           Stroke="#f2c480" 
+                           SnapsToDevicePixels="true" 
+                           StrokeThickness="1"/>
+            </ControlTemplate>
+        </Setter.Value>
+    </Setter>
+</Style>
     <SolidColorBrush x:Key="OptionMark.Static.Background" Color="#222"/>
     <SolidColorBrush x:Key="OptionMark.Static.Border" Color="#333"/>
     <SolidColorBrush x:Key="OptionMark.Static.Glyph" Color="#f2c480"/>
@@ -423,6 +436,7 @@
 
     <Style TargetType="ComboBoxItem">
         <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ComboBoxItemFocusVisual}"/>
         <Setter Property="Padding" Value="8,5"/>
         <Setter Property="Foreground" Value="WhiteSmoke"/>
         <Setter Property="Background" Value="Transparent"/>

@@ -5,6 +5,7 @@ using System.Windows.Input;
 using TCM_Launcher.Core.Utils;
 using TCM_Launcher.Interfaces;
 using TCM_Launcher.Model.DB;
+using TCM_Launcher.Model.DB.Versions;
 using TCM_Launcher.MVVM;
 using TCM_Launcher.MVVM.ViewModel;
 using TCM_Launcher.View;
@@ -72,11 +73,12 @@ namespace TCM_Launcher.ViewModel.UserControls
         }
 
 
-        public async Task Initialize()
+        public async Task Initialize(IProgress<(double progress, string status)> progress)
         {
             if(isInitialized) return;
             try
             {
+                progress?.Report((20, "Loading profiles"));
                 var profiles = await gameProfileService.GetAllGameProfiles();
                 var vmList = profiles.Select(p =>
                 {
@@ -85,7 +87,9 @@ namespace TCM_Launcher.ViewModel.UserControls
                     return vm;
                 }).ToList();
                 Profiles = new ObservableCollection<ProfileDetailsViewModel>(vmList);
+                progress?.Report((40, "Checking versions"));
                 await WaitForVersionsAsync();
+                progress?.Report((60, "Check complete"));
                 isInitialized = true;
             }
             catch(Exception ex)
@@ -132,7 +136,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             try
             {
                 AddProfileEnabled = false;
-                var p = await gameProfileService.AddProfileAsync(data.ProfileName, data.MCVersion, data.ForgeVersion);
+                var p = await gameProfileService.AddProfileAsync(data.ProfileName, data.MCVersion, data.LoaderType, data.LoaderVersion);
                 var pTask = profileSettingsService.SetProfileSettingsAsync(new ProfileSettings
                 {
                     GameProfileId = p.Id,
@@ -154,17 +158,17 @@ namespace TCM_Launcher.ViewModel.UserControls
                 };
                 Installs.Add(installVm);
 
-                var fileNameTask = launcherService.CreateProfileAsync(p.Id, data.MCVersion, data.ForgeVersion, progress, status, visible);
+                var fileNameTask = launcherService.CreateProfileAsync(p.Id, data.MCVersion, data.LoaderType, data.LoaderVersion, progress, status, visible);
                 await Task.WhenAll( pTask, fileNameTask );
                 if (!string.IsNullOrEmpty(fileNameTask.Result))
                 {
                     p.FileName = fileNameTask.Result;
                     p.Installed = true;
-                    await gameProfileService.UpdateProfileAsync(p);
+                    var updatedProfile = await gameProfileService.UpdateProfileAsync(p);
                     var vm = App.ServiceProvider.GetRequiredService<ProfileDetailsViewModel>();
                     vm.Profile = p;
                     Profiles.Add(vm);
-                    await profileModService.CreateProfileManifest(p.Id, p.ProfileName, p.MCVersion, p.ModpackId, p.ForgeVersion);
+                    await profileModService.CreateProfileManifest(p.Id, p.ProfileName, p.MCVersion, p.LoaderType, p.LoaderVersion, p.ModpackId);
                     return true;
                 }
                 return false;
@@ -188,6 +192,12 @@ namespace TCM_Launcher.ViewModel.UserControls
             {
                 Profiles.Remove(p);
             }
+        }
+
+        internal async Task Test()
+        {
+            string testVer = "1.20.1";
+            await versionService.GetLoaderVersionsAsync<ForgeVersion>(testVer, "Forge");
         }
     }
 }

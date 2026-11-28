@@ -120,7 +120,6 @@ namespace TCM_Launcher.ViewModel
         public bool LoggedIntoMSAccount => MSession != null;
 
         private ViewModelBase? currentOverlay;
-
         public ViewModelBase? CurrentOverlay
         {
             get { return currentOverlay; }
@@ -196,17 +195,18 @@ namespace TCM_Launcher.ViewModel
                 profilesViewModel.CardsEnabled = true;
             }
         }
-        private async Task ShowAddContent(string? profileId = null, string? name = null, string? mcVersion = null)
+        private async Task ShowAddContent(string? profileId = null, string? name = null, string? mcVersion = null, LoaderType? loaderType = null)
         {
             if (addContentViewModel.SelectedSearchResult != null) addContentViewModel.SelectedSearchResult = null;
             if (addContentViewModel.MCVersion != mcVersion && mcVersion != null) addContentViewModel.MCVersion = mcVersion;
             if (addContentViewModel.ProfileName != name && name != null) addContentViewModel.ProfileName = name;
             if (addContentViewModel.ProfileId != profileId && profileId!= null) addContentViewModel.ProfileId = profileId;
+            if (addContentViewModel.LoaderType != loaderType) addContentViewModel.LoaderType = loaderType ?? LoaderType.VANILLA;
             CurrentView = addContentViewModel;
         }
-        private async Task ShowModDetailsAsync(string profileId, ModSearchResult mod, string mcVersion)
+        private async Task ShowModDetailsAsync(string profileId, ModSearchResult mod, string mcVersion, LoaderType loaderType)
         {
-            modDetailsViewModel.Details = await backendService.GetModDetailsAsync(mod.Id, mod.ModrinthId, mod.CurseforgeId, mcVersion, mod.Source);
+            modDetailsViewModel.Details = await backendService.GetModDetailsAsync(mod.Id, mod.ModrinthId, mod.CurseforgeId, mcVersion, mod.Source, loaderType);
             if(modDetailsViewModel.Details == null)
             {
                 MessageBox.Show("There was an error when opening the mods details.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -241,14 +241,16 @@ namespace TCM_Launcher.ViewModel
                 progress.Report((10, "Loading..."));
                 versionService.StartVersionCheck();
                 appSettingsService.StartLoadingSettings();
-
+                var profileTask = profilesViewModel.Initialize(progress);
                 async Task InitAuthAndFirebase()
                 {
+                    progress?.Report((70, "Authenticating..."));
                     await RightSidebarViewModel.MicrosoftLoginAsync(true);
+                    progress?.Report((80, "Connecting to backend"));
                     await RightSidebarViewModel.InitializeListener();
                 }
 
-                await Task.WhenAll(profilesViewModel.Initialize(), InitAuthAndFirebase());
+                await Task.WhenAll(profileTask, InitAuthAndFirebase());
                 progress.Report((100, "Initialization successful"));
                 await Task.Delay(150);
 

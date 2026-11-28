@@ -27,6 +27,8 @@ namespace TCM_Launcher.View.UserControls.Panels
             FileButton.IsEnabled = false;
             SaveButton.IsEnabled = false;
             viewModel.Save();
+            FileButton.IsEnabled = true;
+            SaveButton.IsEnabled = true;
         }
 
         private void ClearFileButton_Click(object sender, RoutedEventArgs e)

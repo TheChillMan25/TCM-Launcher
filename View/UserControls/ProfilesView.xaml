@@ -52,6 +52,7 @@
                            FontSize="20"/>
             </Grid>
         </Button>
+        <!--<Button Click="Button_Click" Content="Test"/>-->
         <ItemsControl ItemsSource="{Binding Profiles}"
                       Background="Transparent"
                       Grid.Row="1"

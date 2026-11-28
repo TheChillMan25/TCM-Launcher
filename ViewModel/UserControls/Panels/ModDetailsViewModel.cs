@@ -9,7 +9,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
     {
         public Action<(string filePath, ProfileModInfo? modInfo)?> OnPanelCloseRequested { get; set; }
         public ProfileModInfo ModDetails { get; set; }
-
+        private uint maxTextLength = 100;
         private string? modName;
         public string? ModName
         {
@@ -89,9 +89,9 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
                 Constants.MessageBoxError("Set mod name.");
                 return;
             }
-            if(ModName.Length > 50)
+            if(ModName.Length > maxTextLength)
             {
-                Constants.MessageBoxError("Mod name is too long.");
+                Constants.MessageBoxError($"Mod name is too long. (max {maxTextLength} characters)");
                 return;
             }
             if(string.IsNullOrEmpty(ModVersion) || string.IsNullOrWhiteSpace(ModVersion))
@@ -99,9 +99,9 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
                 Constants.MessageBoxError("Set mod version.");
                 return;
             }
-            if(ModVersion.Length > 50)
+            if(ModVersion.Length > maxTextLength)
             {
-                Constants.MessageBoxError("Mod version is too long.");
+                Constants.MessageBoxError($"Mod version is too long. (max {maxTextLength} characters)");
                 return;
             }
             if(string.IsNullOrEmpty(FileName) || string.IsNullOrWhiteSpace(FileName))

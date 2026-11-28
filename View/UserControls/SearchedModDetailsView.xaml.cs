@@ -72,5 +72,15 @@ namespace TCM_Launcher.View.UserControls
         {
             viewModel.BackToBrowse();
         }
+
+        private void ModrinthButton_Click(object sender, RoutedEventArgs e)
+        {
+            viewModel.ModrinthVersionsVisible = true;
+        }
+
+        private void CurseforgeButton_Click(object sender, RoutedEventArgs e)
+        {
+            viewModel.ModrinthVersionsVisible = false;
+        }
     }
 }

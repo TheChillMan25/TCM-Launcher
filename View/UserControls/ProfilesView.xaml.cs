@@ -15,5 +15,10 @@ namespace TCM_Launcher.View.UserControls
         {
             await viewModel.OpenNewProfileWindow();
         }
+
+        private async void Button_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            await viewModel.Test();
+        }
     }
 }

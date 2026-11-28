@@ -101,11 +101,14 @@ namespace TCM_Launcher.Migrations
                     b.Property<string>("FileName")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ForgeVersion")
-                        .HasColumnType("TEXT");
-
                     b.Property<bool?>("Installed")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int>("LoaderType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LoaderVersion")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("MCVersion")
                         .HasColumnType("TEXT");
@@ -177,6 +180,27 @@ namespace TCM_Launcher.Migrations
                     b.HasIndex("BindedProfileId");
 
                     b.ToTable("SavedServers");
+                });
+
+            modelBuilder.Entity("TCM_Launcher.Model.DB.Versions.FabricVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MCVersion")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Recommended")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("VersionName")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FabricVersions");
                 });
 
             modelBuilder.Entity("TCM_Launcher.Model.DB.Versions.ForgeVersion", b =>

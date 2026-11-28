@@ -12,6 +12,7 @@ namespace TCM_Launcher.Core.DBContext
         public DbSet<GameProfile> GameProfiles { get; set; }
         public DbSet<VanillaVersion> VanillaVersions { get; set; }
         public DbSet<ForgeVersion> ForgeVersions { get; set; }
+        public DbSet<FabricVersion> FabricVersions { get; set; }
         public DbSet<ProfileSettings> ProfileSettings { get; set; }
         public DbSet<Server> SavedServers { get; set; }
         public DbSet<AppMetaData> AppMetaData { get; set; }
@@ -27,6 +28,13 @@ namespace TCM_Launcher.Core.DBContext
             string dbPath = Path.Combine(launcherFolder, "launcher.db");
             
             optionsBuilder.UseSqlite($@"Data Source={dbPath}");
+        }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<FabricVersion>().HasKey(e => e.Id);
         }
     }
 }

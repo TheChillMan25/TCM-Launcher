@@ -137,7 +137,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
 
         public async Task InitializeDataAsync()
 		{
-			var mcVersions = await versionService.GetVanillaVersions();
+			var mcVersions = await versionService.GetVanillaVersionsAsync();
 			MCVersions = new ObservableCollection<string>(mcVersions.Select(v => v.VersionName));
 		}
 

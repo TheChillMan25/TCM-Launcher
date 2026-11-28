@@ -20,11 +20,12 @@ namespace TCM_Launcher.ViewModel.UserControls
 			this.profileModService = profileModService;
         }
 
-		public Func<string?, string?, string?, Task>? OnBackToBrowseRequested;
+		public Func<string?, string?, string?, LoaderType?, Task>? OnBackToBrowseRequested;
 		public Action<List<ProfileModInfo>>? OnModpackUpdated;
 
         public string ProfileId { get; set; }
         public string MCVersion { get; set; }
+        public LoaderType ProfileLoaderType { get; set; }
 
         private ModDetails details;
 		public ModDetails Details
@@ -37,14 +38,24 @@ namespace TCM_Launcher.ViewModel.UserControls
 			}
 		}
 
-		private ObservableCollection<ModVersionCardViewModel> versions;
-		public ObservableCollection<ModVersionCardViewModel> Versions
-		{
-			get { return versions; }
-			set { versions = value; OnPropertyChange(); }
+		public List<ModVersionCardViewModel> ModrinthVersions { get; set; }
+		private bool modrinthVersionsVisible;
+
+		public bool ModrinthVersionsVisible
+        {
+			get { return modrinthVersionsVisible; }
+			set { 
+				if (modrinthVersionsVisible != value) 
+				{
+					modrinthVersionsVisible = value; 
+					OnPropertyChange(); 
+				}
+			} 
 		}
 
-		private bool installEnabled = true;
+		public List<ModVersionCardViewModel> CurseforgeVersions { get; set; }
+
+        private bool installEnabled = true;
 		public bool IsLatestBindedToProfile
         {
 			get { return installEnabled; }
@@ -79,8 +90,9 @@ namespace TCM_Launcher.ViewModel.UserControls
 
 		public async Task SetVersionsAsync()
 		{
-            if (Details?.Versions == null) return;
-            var versions = Details.Versions.Select(v =>
+            if (Details?.ModrinthVersions == null) return;
+
+            ModrinthVersions = Details.ModrinthVersions.Select(v =>
 			{
 				var mVVM = App.ServiceProvider.GetRequiredService<ModVersionCardViewModel>();
 				mVVM.Version = v;
@@ -88,21 +100,29 @@ namespace TCM_Launcher.ViewModel.UserControls
 				mVVM.OnAddToProfileRequested = AddModToProfileAsync;
 				return mVVM;
 			}).ToList();
-			Versions = new ObservableCollection<ModVersionCardViewModel>(versions);
-			await SetLatestBindedEnabled();
+			CurseforgeVersions = Details.CurseforgeVersions.Select(v =>
+            {
+                var mVVM = App.ServiceProvider.GetRequiredService<ModVersionCardViewModel>();
+                mVVM.Version = v;
+                mVVM.ProfileId = ProfileId;
+                mVVM.OnAddToProfileRequested = AddModToProfileAsync;
+                return mVVM;
+            }).ToList();
+            await SetLatestBindedEnabled();
             await RefreshVersionCardsStatusAsync();
 		}
 
         private async Task RefreshVersionCardsStatusAsync()
         {
-            if (Versions == null || !Versions.Any()) return;
-            var tasks = Versions.Select(v => v.SetIsBindedToProfile());
-            await Task.WhenAll(tasks);
+			var tasks = new List<Task>();
+            if (!(ModrinthVersions == null || !ModrinthVersions.Any())) tasks.AddRange(ModrinthVersions.Select(v => v.SetIsBindedToProfile()));
+            if (!(CurseforgeVersions== null || !CurseforgeVersions.Any())) tasks.AddRange(CurseforgeVersions.Select(v => v.SetIsBindedToProfile()));
+			await Task.WhenAll(tasks);
         }
 
         public async Task AddLatestAsync()
 		{
-			var latest = Versions.FirstOrDefault()?.Version;
+			var latest = ModrinthVersions.FirstOrDefault()?.Version;
 			if (latest != null)
 			{
 				try
@@ -121,7 +141,7 @@ namespace TCM_Launcher.ViewModel.UserControls
 
 		public async Task AddModToProfileAsync(ModVersion version)
         {
-			var mods = await profileModService.AddModWithDependenciesAsync(ProfileId, MCVersion, Details, version);
+			var mods = await profileModService.AddModWithDependenciesAsync(ProfileId, MCVersion, Details, version, ProfileLoaderType);
 			OnModpackUpdated?.Invoke(mods);
 			await RefreshVersionCardsStatusAsync();
 			await SetLatestBindedEnabled();
@@ -129,14 +149,30 @@ namespace TCM_Launcher.ViewModel.UserControls
 
         private async Task SetLatestBindedEnabled(ModVersion? latest = null)
         {
-			if(latest == null) latest = Versions.FirstOrDefault()?.Version;
-            IsLatestBindedToProfile = await profileModService.IsVersionBindedToProfileAsync(ProfileId, latest);
+			bool isLatestModrinthBinded = false;
+			if(latest == null && ModrinthVersions.Any()) 
+			{ 
+				latest = ModrinthVersions.FirstOrDefault()?.Version; 
+				isLatestModrinthBinded = await profileModService.IsVersionBindedToProfileAsync(ProfileId, latest);
+			}
+			if (!isLatestModrinthBinded)
+			{
+				latest = CurseforgeVersions.FirstOrDefault()?.Version;
+				var isLatestCurseforgeBinded = await profileModService.IsVersionBindedToProfileAsync(ProfileId, latest);
+				IsLatestBindedToProfile = isLatestCurseforgeBinded;
+				if (isLatestCurseforgeBinded || ModrinthVersions.Count == 0) ModrinthVersionsVisible = false;
+			}
+			else
+			{
+                IsLatestBindedToProfile = isLatestModrinthBinded;
+				ModrinthVersionsVisible = true;
+            }
 			InstallText = IsLatestBindedToProfile ? "Installed" : "Install";
         }
 
         public void BackToBrowse()
         {
-			OnBackToBrowseRequested?.Invoke(null, null, null);
+			OnBackToBrowseRequested?.Invoke(null, null, null, null);
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using TCML_Class_library;
+﻿using TCM_Launcher.Model.DB;
+using TCML_Class_library;
 
 namespace TCM_Launcher.Model.Mods
 {
@@ -29,6 +30,7 @@ namespace TCM_Launcher.Model.Mods
     public class ModpackDependency
     {
         public string MinecraftVersion { get; set; }
-        public string ForgeVersion { get; set; }
+        public LoaderType LoaderType { get; set; }
+        public string? LoaderVersion { get; set; }
     }
 }

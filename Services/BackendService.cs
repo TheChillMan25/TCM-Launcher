@@ -34,12 +34,12 @@ namespace TCM_Launcher.Services
 
         public Func<string, bool, FirestoreModpack, bool, GameProfile?, Task> OnModpackDownloadedFromStorage { get; set; }
 
-        public async Task<List<ModSearchResult>> SearchModsAsync(string query, string version, CancellationToken cToken = default)
+        public async Task<List<ModSearchResult>> SearchModsAsync(string query, string version, LoaderType loaderType, CancellationToken cToken = default)
         {
             string encodedQuery = Uri.EscapeDataString(query);
             string encodedMCVersion = Uri.EscapeDataString(version);
 
-            string url = $"{BaseUrl}/SearchMods?query={encodedQuery}&version={encodedMCVersion}";
+            string url = $"{BaseUrl}/SearchMods?query={encodedQuery}&version={encodedMCVersion}&loader={loaderType}";
 
             try
             {
@@ -63,12 +63,12 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task<ModDetails?> GetModDetailsAsync(string projectId, string? modrinthId, string? curseforgeId, string version, ModSource source, bool needDesc = true)
+        public async Task<ModDetails?> GetModDetailsAsync(string projectId, string? modrinthId, string? curseforgeId, string version, ModSource source, LoaderType loaderType, bool needDesc = true)
         {
             string encodedQuery = Uri.EscapeDataString(projectId);
             string encodedMCVersion = Uri.EscapeDataString(version);
 
-            string url = $"{BaseUrl}/GetModDetails?query={encodedQuery}&modrinthId={modrinthId}&curseforgeId={curseforgeId}&mcVersion={encodedMCVersion}&source={source}&needDesc={needDesc}";
+            string url = $"{BaseUrl}/GetModDetails?query={encodedQuery}&modrinthId={modrinthId}&curseforgeId={curseforgeId}&mcVersion={encodedMCVersion}&source={source}&needDesc={needDesc}&loader={loaderType}";
 
             try
             {
@@ -202,12 +202,7 @@ namespace TCM_Launcher.Services
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
                 using var form = new MultipartFormDataContent();
-                using var fileStream = File.OpenRead(filePath);
-                using var streamContent = new StreamContent(fileStream);
 
-                streamContent.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
-
-                form.Add(streamContent, "file", Path.GetFileName(filePath));
                 string modpackJson = JsonSerializer.Serialize(new FirestoreModpack
                 {
                     Id = modpackId,
@@ -222,7 +217,23 @@ namespace TCM_Launcher.Services
                 var response = await httpClient.SendAsync(request);
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadFromJsonAsync<FirestoreModpack>();
+                    var uploadData = await response.Content.ReadFromJsonAsync<UploadData>();
+                    if(uploadData?.modpack != null && !string.IsNullOrEmpty(uploadData?.uploadUrl))
+                    {
+                        using var fileStream = File.OpenRead(filePath);
+                        using var streamContent = new StreamContent(fileStream);
+                        streamContent.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+                        var putResponse = await httpClient.PutAsync(uploadData.uploadUrl, streamContent);
+                        if (putResponse.IsSuccessStatusCode)
+                        {
+                            return uploadData.modpack;
+                        }
+                        else
+                        {
+                            string errorDetails = await putResponse.Content.ReadAsStringAsync();
+                            Logger.Error($"Modpack upload to storage failed ({putResponse.StatusCode}): {errorDetails}");
+                        }
+                    }
                 }
                 return null;
             }

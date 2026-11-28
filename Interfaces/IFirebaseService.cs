@@ -1,4 +1,5 @@
-﻿using TCML_Class_library;
+﻿using Google.Cloud.Firestore;
+using TCML_Class_library;
 
 namespace TCM_Launcher.Interfaces
 {
@@ -11,5 +12,7 @@ namespace TCM_Launcher.Interfaces
         Task ListenToModpacksAsync(string uuid, Action<List<FirestoreModpack>> onChange);
         Task ListenToFriendsList(string uuid, Action<List<FirestoreUser>> onChange);
         Task StopListeningAsync();
+        FirestoreDb GetFirestoreDB();
+        Task InitializeFirebaseAsync();
     }
 }

@@ -1,10 +1,11 @@
 ﻿using TCM_Launcher.Model.DB;
+using TCML_Class_library;
 
 namespace TCM_Launcher.Interfaces
 {
     public interface IGameProfileService
     {
-        Task<GameProfile> AddProfileAsync(string name, string mcVersion, string fVersion, string? modpackId = null);
+        Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null);
         Task<List<GameProfile>> GetAllGameProfiles();
         Task<List<GameProfile>> GetProfilesWithVersionAsync(string version);
         Task<GameProfile?> GetProfileAsync(string profileId);

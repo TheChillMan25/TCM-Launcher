@@ -59,7 +59,7 @@
                       Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition/>
-                        <RowDefinition/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="{Binding Playtime,
                         TargetNullValue='Playtime',
@@ -89,16 +89,17 @@
                                HorizontalAlignment="Right"
                                Margin="5"/>
                     <ProgressBar Grid.Row="1"
-                                Value="{Binding ProgressNumber}" 
-                                Visibility="{Binding ProgressVisible, 
+                                 Value="{Binding ProgressNumber}" 
+                                 Visibility="{Binding ProgressVisible, 
                                         UpdateSourceTrigger=PropertyChanged,
                                         Converter={StaticResource BoolToVis},
                                         FallbackValue=Hidden,
                                         TargetNullValue=Hidden}" 
-                                Height="10"
-                                Foreground="#f2c480" 
-                                Background="#FF333333" 
-                                BorderThickness="0"/>
+                                 Height="10"
+                                 Margin="3"
+                                 Foreground="#f2c480" 
+                                 Background="#FF333333" 
+                                 BorderThickness="0"/>
 
                 </Grid>
             </Grid>
@@ -159,7 +160,8 @@
                                           Stretch="Uniform"/>
                                 </MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Export modpack" 
+                            <MenuItem Header="Export modpack"
+                                      Visibility="{Binding IsModded, Converter={StaticResource BoolToVis}}"
                                       Click="ExportModpack_Click">
                                 <MenuItem.Icon>
                                     <Path Data="{StaticResource ExportIcon}" 
@@ -179,7 +181,8 @@
             </StackPanel>
         </Grid>
         <Grid Grid.Row="1"
-              VerticalAlignment="Center">
+              VerticalAlignment="Center"
+              Visibility="{Binding IsModded, Converter={StaticResource BoolToVis}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
                 <ColumnDefinition Width="Auto"/>
@@ -267,7 +270,8 @@
         </Grid>
         <Grid Name="ProfileMods"
               Grid.Row="2" 
-              Margin="20 20 20 0">
+              Margin="20 20 20 0"
+              Visibility="{Binding IsModded, Converter={StaticResource BoolToVis}}">
             <Grid.Resources>
                 <Style TargetType="TextBlock">
                     <Setter Property="Foreground" Value="#f2c480"/>

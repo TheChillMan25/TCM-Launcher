@@ -1,11 +1,15 @@
 ﻿using CmlLib.Core;
 using CmlLib.Core.Installer.Forge;
+using CmlLib.Core.ModLoaders.FabricMC;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
+using System.Globalization;
+using System.Net.Http;
 using System.Windows;
 using TCM_Launcher.Core.DBContext;
 using TCM_Launcher.Core.Utils;
 using TCM_Launcher.Interfaces;
+using TCM_Launcher.Model.DB;
 using TCM_Launcher.Model.DB.Versions;
 
 namespace TCM_Launcher.Services
@@ -28,7 +32,7 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task<List<VanillaVersion>> GetVanillaVersions()
+        public async Task<List<VanillaVersion>> GetVanillaVersionsAsync()
         {
             try
             {
@@ -42,26 +46,27 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task<List<ForgeVersion>> GetForgeVersions(string mcVersion)
+        public async Task<List<T>> GetLoaderVersionsAsync<T>(string mcVersion, string loaderType) where T : LoaderVersionBase
         {
             try
             {
                 using var db = new LauncherDBContext();
-                var versions = await db.ForgeVersions.Where(v => v.MCVersion == mcVersion).ToListAsync();
-                var sorted = versions.OrderByDescending(v =>
+                var dbSet = db.Set<T>();
+
+                var versions = dbSet.AsNoTracking().AsEnumerable().Where(v => string.Equals(v.MCVersion, mcVersion)).OrderByDescending(v =>
                 {
-                    if (Version.TryParse(v.VersionName, out Version parsedVersion))
+                    if(Version.TryParse(v.VersionName, out Version parsed))
                     {
-                        return parsedVersion;
+                        return parsed;
                     }
                     return new Version(0, 0, 0);
                 }).ToList();
-                return sorted;
+                return versions;
             }
             catch (Exception ex)
             {
-                Logger.Error($"There was an exception during reading forge versions for vanilla version {mcVersion}", ex);
-                return new List<ForgeVersion>();
+                Logger.Error($"There was an exception when getting {loaderType} versions", ex);
+                return new List<T>();
             }
         }
 
@@ -73,10 +78,13 @@ namespace TCM_Launcher.Services
                 Logger.Error("No internet. Couldn't check versions.");
                 return;
             }
+            var checkNeeded = await IsCheckNeededAsync();
+            if (!checkNeeded) return;
             string sharedPath = Constants.SharedPath;
             MinecraftPath dummyPath = new MinecraftPath(sharedPath);
             var dummyLauncher = new MinecraftLauncher(dummyPath);
             var dummyForgeInstaller = new ForgeInstaller(dummyLauncher);
+            var dummyFabricInstaller = new FabricInstaller(new HttpClient());
 
             try
             {
@@ -100,9 +108,10 @@ namespace TCM_Launcher.Services
                 }).ToList();
 
                 var forgeEntitiesBag = new ConcurrentBag<ForgeVersion>();
+                var fabricEntitiesBag = new ConcurrentBag<FabricVersion>();
                 var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = appSettingsService.AppSettings.MaximumParalellDownloads };
 
-                await Parallel.ForEachAsync(releaseVersions, parallelOptions, async (v, token) =>
+                var forgeVerTask = Parallel.ForEachAsync(releaseVersions, parallelOptions, async (v, token) =>
                 {
                     try
                     {
@@ -121,14 +130,43 @@ namespace TCM_Launcher.Services
                             }
                         }
                     }
-                    catch (System.Net.Http.HttpRequestException ex)
+                    catch (HttpRequestException ex)
                     {
-                        Logger.Error($"There was an exception during paralell reading minecraft version {v.Name}", ex);
+                        Logger.Error($"There was an exception during paralell reading forge version {v.Name}", ex);
                     }
                 });
+                var fabricVerTask = Parallel.ForEachAsync(releaseVersions, parallelOptions, async (v, token) =>
+                {
+                    try
+                    {
+                        var fVersions = await dummyFabricInstaller.GetLoaders(v.Name);
 
-                await CheckVersionsAsync(vanillaEntities);
-                await CheckVersionsAsync(forgeEntitiesBag.ToList());
+                        if (fVersions != null)
+                        {
+                            foreach (var fV in fVersions)
+                            {
+                                Console.WriteLine($"{fV.Version}");
+                                fabricEntitiesBag.Add(new FabricVersion
+                                {
+                                    VersionName = fV.Version,
+                                    MCVersion = v.Name,
+                                    Recommended = fV.Stable
+                                });
+                            }
+                        }
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        Logger.Error($"There was an exception during paralell reading fabric version {v.Name}", ex);
+                    }
+                });
+                await Task.WhenAll(forgeVerTask, fabricVerTask);
+
+                using var db = new LauncherDBContext();
+                await CheckNewVersionsAsync(db, vanillaEntities, f => f.VersionName, "Vanilla");
+                await CheckNewVersionsAsync(db, forgeEntitiesBag.ToList(), f => f.VersionName, "Forge");
+                await CheckNewVersionsAsync(db, fabricEntitiesBag.ToList(), f => f.VersionName, "Fabric");
+                await db.SaveChangesAsync();
             }
             catch (Exception ex)
             {
@@ -137,49 +175,63 @@ namespace TCM_Launcher.Services
             }
         }
 
-        private async Task CheckVersionsAsync(List<VanillaVersion> freshData)
+        private async Task CheckNewVersionsAsync<T>(
+            LauncherDBContext db, 
+            List<T> freshData,
+            Func<T, string> keySelector, 
+            string entityLabel) where T : class
         {
             try
             {
-                using var db = new LauncherDBContext();
+                var dbSet = db.Set<T>();
+                var existingKeys = dbSet.AsNoTracking().AsEnumerable().Select(keySelector).ToHashSet();
+                var newEntities = freshData.Where(item => !existingKeys.Contains(keySelector(item))).ToList();
 
-                var existingVersions = db.VanillaVersions.Select(v => v.VersionName).ToHashSet();
-
-                var newVersions = freshData.Where(v => !existingVersions.Contains(v.VersionName)).ToList();
-
-                if (newVersions.Any())
+                if (newEntities.Any())
                 {
-                    db.VanillaVersions.AddRange(newVersions);
-                    await db.SaveChangesAsync();
+                    await db.AddRangeAsync(newEntities);
                 }
             }
             catch (Exception ex)
             {
-                Logger.Error($"There was an exception during saving vanilla versions to database", ex);
-                MessageBox.Show($"Error during saving vanilla versions to database.", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
+                Logger.Error($"There was an exception during saving {entityLabel} versions to database", ex);
+                Constants.MessageBoxError($"Error during saving {entityLabel} versions to database.");
             }
         }
-
-        private async Task CheckVersionsAsync(List<ForgeVersion> freshData)
+        private async Task<bool> IsCheckNeededAsync()
         {
             try
             {
                 using var db = new LauncherDBContext();
-
-                var existingForge = db.ForgeVersions.Select(f => f.VersionName).ToHashSet();
-
-                var newForge = freshData.Where(f => !existingForge.Contains(f.VersionName)).ToList();
-
-                if (newForge.Any())
+                var date = DateTime.Now;
+                var lastCheck = await db.AppMetaData.FirstOrDefaultAsync(d => d.Key == "Version_Check_Date");
+                if(lastCheck == null)
                 {
-                    db.ForgeVersions.AddRange(newForge);
+                    lastCheck = new AppMetaData
+                    {
+                        Key = "Version_Check_Date",
+                        Value = date.ToString("o", CultureInfo.InvariantCulture),
+                        UpdatedAt = date
+                    };
+                    await db.AppMetaData.AddAsync(lastCheck);
+                    await db.SaveChangesAsync();
+                    return true;
+                }
+
+                var checkNeeded = lastCheck.UpdatedAt.Date != DateTime.Now.Date;    
+                if (checkNeeded)
+                {
+                    lastCheck.Value = date.ToString();
+                    lastCheck.UpdatedAt = date;
+                    db.AppMetaData.Update(lastCheck);
                     await db.SaveChangesAsync();
                 }
+                return checkNeeded;
             }
             catch (Exception ex)
             {
-                Logger.Error($"There was an exception during saving forge versions to database", ex);
-                MessageBox.Show($"Error during saving forge versions to database", "ERROR", MessageBoxButton.OK, MessageBoxImage.Error);
+                Logger.Error("There was an exception when checking version check neccessity.", ex);
+                return true;
             }
         }
     }
