@@ -356,8 +356,13 @@ namespace TCM_Launcher.ViewModel.UserControls
         public async Task ExportModpackAsync()
         {
             if (!IsModded) return;
-            var modpackId = await overlayService.ShowExportModpackPanelAsync(Profile, allProfileMods);
-            if (modpackId != null) Profile.ModpackId = modpackId;
+            var modpack = await overlayService.ShowExportModpackPanelAsync(Profile, allProfileMods);
+            if (modpack != null)
+            {
+                Profile.ModpackId = modpack.Id;
+                Profile.PackReleaseNumber = modpack.ReleaseNumber;
+                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = Profile.Id, PackReleaseNumber = modpack.ReleaseNumber });
+            }
         }
         public async Task ImportModpackAsync()
         {
