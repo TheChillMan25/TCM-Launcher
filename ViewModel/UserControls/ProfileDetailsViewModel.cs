@@ -362,7 +362,7 @@ namespace TCM_Launcher.ViewModel.UserControls
         public async Task ImportModpackAsync()
         {
             if (!IsModded) return;
-            await profileModService.ImportModpackAsync(Profile.Id);
+            await profileModService.ImportModpackAsync(Profile.Id, Profile.LoaderType);
             await LoadProfileModsAsync();
         }
         public async Task LoadProfileAsync(GameProfile p)

@@ -16,7 +16,7 @@ namespace TCM_Launcher.Interfaces
         Task<bool> IsVersionBindedToProfileAsync(string profileId, ModVersion version);
         Task<string?> RemoveModFromProfile(string profileId, string projectId);
         Task<string?> ExportModpackAsync(string profileId, string profileName, bool exportModJARs = true, List<ProfileModInfo>? mods = null, bool exportOnlyImportedFiles = false);
-        Task ImportModpackAsync(string profileId, string? source = null);
+        Task ImportModpackAsync(string profileId, LoaderType loaderType, string? source = null);
         Task<ProfileModInfo?> ImportModAsync(string profileId, string modName, string modVersion, string fileName, string sourceFile, string clientSide, string serverSide, bool missingJar = false);
         Task<GameProfile?> ImportModpackDirectlyAsync(string filePath, bool importFromStorage = false, FirestoreModpack? modpack = null, bool update = false, GameProfile? profileToUpdate = null);
         Task UpdateModAsync(string profielId, ProfileModInfo mod);
