@@ -5,7 +5,7 @@ namespace TCM_Launcher.Interfaces
 {
     public interface IGameProfileService
     {
-        Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null, uint packReleaseNumber = 1);
+        Task<GameProfile> AddProfileAsync(string name, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId = null, uint? packReleaseNumber = 1);
         Task<List<GameProfile>> GetAllGameProfiles();
         Task<List<GameProfile>> GetProfilesWithVersionAsync(string version);
         Task<GameProfile?> GetProfileAsync(string profileId);

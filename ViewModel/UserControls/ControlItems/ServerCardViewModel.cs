@@ -12,13 +12,11 @@ namespace TCM_Launcher.ViewModel.UserControls.ControlItems
     {
 		private readonly IServerService serverService;
 		private readonly IGameProfileService gameProfileService;
-		private readonly ILauncherService launcherService;
 		private readonly IOverlayService overlayService;
-        public ServerCardViewModel(IServerService serverService, IGameProfileService gameProfileService, ILauncherService launcherService, IOverlayService overlayService)
+        public ServerCardViewModel(IServerService serverService, IGameProfileService gameProfileService, IOverlayService overlayService)
         {
             this.serverService = serverService;
             this.gameProfileService = gameProfileService;
-            this.launcherService = launcherService;
             this.overlayService = overlayService;
         }
 

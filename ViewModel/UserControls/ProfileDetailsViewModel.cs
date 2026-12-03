@@ -241,7 +241,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             var manifest = await profileModService.LoadManifestAsync(Profile.Id);
             if (manifest != null && manifest.Mods != null)
             {
-                UpdateProfileMods(manifest.Mods);
+                await UpdateProfileModsAsync(manifest.Mods);
             }
             else
             {
@@ -361,7 +361,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             {
                 Profile.ModpackId = modpack.Id;
                 Profile.PackReleaseNumber = modpack.ReleaseNumber;
-                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = Profile.Id, PackReleaseNumber = modpack.ReleaseNumber });
+                await gameProfileService.UpdateProfileAsync(Profile);
             }
         }
         public async Task ImportModpackAsync()
@@ -469,7 +469,7 @@ namespace TCM_Launcher.ViewModel.UserControls
             }
         }
 
-        public async Task UpdateProfileMods(List<ProfileModInfo> mods)
+        public async Task UpdateProfileModsAsync(List<ProfileModInfo> mods)
         {
             if (!IsModded) return;
             await Task.Run(() =>

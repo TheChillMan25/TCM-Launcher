@@ -191,7 +191,7 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task<FirestoreModpack?> UploadModpackAsync(string filePath, string name, string version, string? modpackId, List<string> friends, bool isUpdate = false)
+        public async Task<FirestoreModpack?> UploadModpackAsync(string filePath, string name, LoaderType loader, string version, string? modpackId, List<string> friends, bool isUpdate = false)
         {
             string url = $"{BaseUrl}/modpack/upload";
             string accessToken = microsoftService.MSession.AccessToken;
@@ -203,12 +203,14 @@ namespace TCM_Launcher.Services
 
                 using var form = new MultipartFormDataContent();
 
-                string modpackJson = JsonSerializer.Serialize(new FirestoreModpack
-                {
-                    Id = modpackId,
-                    Name = name,
-                    Version = version,
-                });
+                string modpackJson = JsonSerializer.Serialize(
+                    new FirestoreModpack
+                    {
+                        Id = modpackId,
+                        Name = name,
+                        LoaderType = loader,
+                        Version = version,
+                    });
                 form.Add(new StringContent(modpackJson), "modpack");
                 form.Add(new StringContent(JsonSerializer.Serialize(friends)), "friends");
 

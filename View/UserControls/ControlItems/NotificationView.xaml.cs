@@ -14,12 +14,16 @@ namespace TCM_Launcher.View.UserControls.ControlItems
 
         private async void AcceptButton_Click(object sender, RoutedEventArgs e)
         {
+            AcceptButton.IsEnabled = false;
             await viewModel.Accept();
+            AcceptButton.IsEnabled = true;
         }
 
         private async void RejectButton_Click(object sender, RoutedEventArgs e)
         {
+            RejectButton.IsEnabled = false;
             await viewModel.Reject();
+            RejectButton.IsEnabled = true;
         }
     }
 }

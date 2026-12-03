@@ -14,21 +14,16 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
         private readonly IProfileModService profileModService;
         private readonly IFirebaseService firebaseService;
         private readonly IBackendService backendService;
-        private readonly IGameProfileService gameProfileService;
         private readonly IDownloadedModpacksService downloadedModpacksService;
-        public string ProfileId { private get; set; }
-        public string ProfileName { private get; set; }
-        public LoaderType LoaderType { get; set; }
-        public string ProfileVersion { private get; set; }
-        public string? ProfileModpackId { private get; set; }
+        public GameProfile Profile { get; set; }
+        public ProfileSettings ProfileSettings { get; set; }
         public string ButtonText { get; set; }
-        public ExportModpackViewModel(IProfileModService profileModService, IFirebaseService firebaseService, IBackendService backendService, IDownloadedModpacksService downloadedModpacksService, IGameProfileService gameProfileService)
+        public ExportModpackViewModel(IProfileModService profileModService, IFirebaseService firebaseService, IBackendService backendService, IDownloadedModpacksService downloadedModpacksService)
         {
             this.profileModService = profileModService;
             this.firebaseService = firebaseService;
             this.backendService = backendService;
             this.downloadedModpacksService = downloadedModpacksService;
-            this.gameProfileService = gameProfileService;
         }
 
         public Action<FirestoreModpack?>? OnPanelCloseRequested { get; set; }
@@ -100,15 +95,12 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
 
         public async Task Initialize(GameProfile profile, List<ProfileModViewModel> mods)
         {
-            ProfileId = profile.Id;
-            ProfileName = profile.ProfileName;
-            LoaderType = profile.LoaderType;
-            ProfileVersion = profile.MCVersion;
+            Profile = profile;
+            
             ExportableMods = new(mods);
-            ProfileModpackId = profile.ModpackId;
             SelectableFriends = firebaseService.CachedFriends.Select(f => new SelectableFriendViewModel(f)).ToList();
             IsUpdate = await downloadedModpacksService.IsExistingModpackAsync(profile.ModpackId);
-            if(IsUpdate == true)
+            if (IsUpdate == true)
             {
                 ButtonText = "Update";
             }
@@ -145,7 +137,7 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
                 Constants.MessageBoxError("Select atleast one friend to share with.");
                 return;
             }
-            var filePath = await profileModService.ExportModpackAsync(ProfileId, ProfileName, ExportJARFiles, ExportableMods.Select(vm => vm.Mod).ToList(), ExportOnlyImportedFiles);
+            var filePath = await profileModService.ExportModpackAsync(Profile, ExportJARFiles, ExportableMods.Select(vm => vm.Mod).ToList(), ExportOnlyImportedFiles);
             if(string.IsNullOrEmpty(filePath))
             {
                 Constants.MessageBoxError("Modpack export failed.");
@@ -154,14 +146,13 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
             FirestoreModpack? modpack = null;
             if (selectedFriends.Count > 0)
             {
-                modpack = await backendService.UploadModpackAsync(filePath, ProfileName, ProfileVersion, ProfileModpackId, selectedFriends, IsUpdate);
+                modpack = await backendService.UploadModpackAsync(filePath, Profile.ProfileName, Profile.LoaderType, Profile.LoaderVersion, Profile.ModpackId, selectedFriends, IsUpdate);
                 if (modpack == null)
                 {
                     Constants.MessageBoxError("Modpack upload failed.");
                     return;
                 }
                 await downloadedModpacksService.AddModpackAsync(modpack);
-                await gameProfileService.UpdateProfileAsync(new GameProfile { Id = ProfileId, ModpackId = modpack.Id, LoaderType = LoaderType });
             }
             Close(modpack);
         }
