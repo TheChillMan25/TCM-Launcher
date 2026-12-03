@@ -89,7 +89,6 @@ namespace TCM_Launcher.ViewModel.UserControls
                 Profiles = new ObservableCollection<ProfileDetailsViewModel>(vmList);
                 progress?.Report((40, "Checking versions"));
                 await WaitForVersionsAsync();
-                progress?.Report((60, "Check complete"));
                 isInitialized = true;
             }
             catch(Exception ex)
@@ -168,7 +167,8 @@ namespace TCM_Launcher.ViewModel.UserControls
                     var vm = App.ServiceProvider.GetRequiredService<ProfileDetailsViewModel>();
                     vm.Profile = p;
                     Profiles.Add(vm);
-                    await profileModService.CreateProfileManifest(p.Id, p.ProfileName, p.MCVersion, p.LoaderType, p.LoaderVersion, p.ModpackId);
+                    var pSettings = pTask.Result;
+                    await profileModService.CreateProfileManifestAsync(p, pSettings);
                     return true;
                 }
                 return false;

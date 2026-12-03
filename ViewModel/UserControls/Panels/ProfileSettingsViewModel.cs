@@ -83,34 +83,34 @@ namespace TCM_Launcher.ViewModel.UserControls.Panels
 
             GameProfile = p;
             Title = $"{GameProfile.ProfileName} : Settings";
-            await LoadSettingsAsync();
+            Settings = await profileSettingsService.GetProfileSettings(GameProfile.Id);
+            MaxRam = Settings.Ram ?? 4096;
+            JVMArgs = Settings.JVMArgs ?? "";
         }
 
 		public async Task SaveSettingsAsync(string pName, int ram, string jvmArgs)
 		{
 			
-            GameProfile.ProfileName = pName;
-			await gameProfileService.UpdateProfileAsync(GameProfile);
-			await profileSettingsService.SetProfileSettingsAsync(new ProfileSettings
+			if(GameProfile.ProfileName != pName)
+			{
+				GameProfile.ProfileName = pName;
+				await gameProfileService.UpdateProfileAsync(GameProfile);
+			}
+			var settings = new ProfileSettings
 			{
 				GameProfileId = GameProfile.Id,
 				Ram = ram,
 				JVMArgs = jvmArgs
-			});
+			};
+            await profileSettingsService.SetProfileSettingsAsync(settings);
             var manifest = await profileModService.LoadManifestAsync(GameProfile.Id);
             if (manifest != null && pName != manifest.ProfileName)
             {
                 manifest.ProfileName = pName;
+				manifest.Settings = settings;
                 await profileModService.SaveManifestAsync(GameProfile.Id, manifest);
             }
 			Close();
-        }
-
-		public async Task LoadSettingsAsync()
-        {
-            Settings = await profileSettingsService.GetProfileSettings(GameProfile.Id);
-			MaxRam = Settings.Ram ?? 4096;
-			JVMArgs = Settings.JVMArgs ?? "";
         }
 
         public void Close()

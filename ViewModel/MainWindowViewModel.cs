@@ -167,9 +167,9 @@ namespace TCM_Launcher.ViewModel
             CurrentView = profilesViewModel;
         }
 
-        private void UpdateProfileModpack(List<ProfileModInfo> mods)
+        private async Task UpdateProfileModpack(List<ProfileModInfo> mods)
         {
-            profileDetailsViewModel.UpdateProfileMods(mods);
+            await profileDetailsViewModel.UpdateProfileModsAsync(mods);
         }
 
         private void Show(ContentToShow content)
@@ -241,16 +241,7 @@ namespace TCM_Launcher.ViewModel
                 progress.Report((10, "Loading..."));
                 versionService.StartVersionCheck();
                 appSettingsService.StartLoadingSettings();
-                var profileTask = profilesViewModel.Initialize(progress);
-                async Task InitAuthAndFirebase()
-                {
-                    progress?.Report((70, "Authenticating..."));
-                    await RightSidebarViewModel.MicrosoftLoginAsync(true);
-                    progress?.Report((80, "Connecting to backend"));
-                    await RightSidebarViewModel.InitializeListener();
-                }
-
-                await Task.WhenAll(profileTask, InitAuthAndFirebase());
+                await Task.WhenAll(profilesViewModel.Initialize(progress), RightSidebarViewModel.MicrosoftLoginAsync(true, progress));
                 progress.Report((100, "Initialization successful"));
                 await Task.Delay(150);
 

@@ -11,17 +11,14 @@ namespace TCM_Launcher.ViewModel.UserControls
 {
     public class SearchedModDetailsViewModel : ViewModelBase
     {
-
-		private IDownloadService downloadService;
         private IProfileModService profileModService;
-        public SearchedModDetailsViewModel(IDownloadService downloadService, IProfileModService profileModService)
+        public SearchedModDetailsViewModel(IProfileModService profileModService)
         {
-            this.downloadService = downloadService;
 			this.profileModService = profileModService;
         }
 
 		public Func<string?, string?, string?, LoaderType?, Task>? OnBackToBrowseRequested;
-		public Action<List<ProfileModInfo>>? OnModpackUpdated;
+		public Func<List<ProfileModInfo>, Task>? OnModpackUpdated;
 
         public string ProfileId { get; set; }
         public string MCVersion { get; set; }

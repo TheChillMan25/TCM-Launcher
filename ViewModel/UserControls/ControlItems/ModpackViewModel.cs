@@ -1,4 +1,5 @@
-﻿using TCM_Launcher.Interfaces;
+﻿using TCM_Launcher.Core.Utils;
+using TCM_Launcher.Interfaces;
 using TCM_Launcher.MVVM.ViewModel;
 using TCML_Class_library;
 
@@ -41,7 +42,7 @@ namespace TCM_Launcher.ViewModel.UserControls.ControlItems
             OwnerName = modpack.OwnerName;
             OwnerUUID = modpack.OwnerUUID;
             ModpackName = modpack.Name;
-            ModpackVersion = modpack.Version;
+            ModpackVersion = $"{Constants.GetLoaderName(modpack.LoaderType)} {modpack.Version}";
             StoragePath = modpack.StoragePath;
             SharedWith = modpack.SharedWith;
             IsOwner = OwnerUUID.Equals(microsoftService.MSession.UUID);

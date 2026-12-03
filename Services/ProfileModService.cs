@@ -134,9 +134,9 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task<string?> ExportModpackAsync(string profileId, string profileName, bool exportModJARs = true, List<ProfileModInfo>? mods = null, bool exportOnlyImportedFiles = false)
+        public async Task<string?> ExportModpackAsync(GameProfile profile, bool exportModJARs = true, List<ProfileModInfo>? mods = null, bool exportOnlyImportedFiles = false)
         {
-            string exportName = string.Join("_", profileName.Split(Path.GetInvalidFileNameChars()));
+            string exportName = string.Join("_", profile.ProfileName.Split(Path.GetInvalidFileNameChars()));
             try
             {
                 var dialog = new SaveFileDialog
@@ -152,28 +152,37 @@ namespace TCM_Launcher.Services
                 if (result == DialogResult.OK)
                 {
                     string dest = dialog.FileName;
-                    string profileFolder = Path.Combine(Constants.ProfilesPath, profileId);
+                    string profileFolder = Path.Combine(Constants.ProfilesPath, profile.Id);
 
                     await Task.Run(async () =>
                     {
                         using var fileStream = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None);
                         using var archive = new ZipArchive(fileStream, ZipArchiveMode.Create);
 
-                        var manifest = await LoadManifestAsync(profileId);
+                        var manifest = await LoadManifestAsync(profile.Id);
                         if (manifest != null)
                         {
+                            if (manifest.Dependencies.LoaderType != profile.LoaderType)
+                            {
+                                manifest.Dependencies.LoaderType = profile.LoaderType;
+                            }
+                            if (manifest.Dependencies.LoaderVersion != profile.LoaderVersion)
+                            {
+                                manifest.Dependencies.LoaderVersion = profile.LoaderVersion;
+                            }
+                            manifest.Settings = await profileSettingsService.GetProfileSettings(profile.Id);
                             if (mods != null)
                             {
                                 manifest.Mods = mods.Where(m => m.IsEnabled).ToList();
                             }
                             var entry = archive.CreateEntry("manifest.json");
                             using var entryStream = entry.Open();
-                            await JsonSerializer.SerializeAsync(entryStream, manifest);
+                            await Task.WhenAll(JsonSerializer.SerializeAsync(entryStream, manifest), SaveManifestAsync(profile.Id, manifest));
                         }
 
                         if (exportModJARs && mods != null)
                         {
-                            string modsFolder = Path.Combine(Constants.ProfilesPath, profileId, "mods");
+                            string modsFolder = Path.Combine(Constants.ProfilesPath, profile.Id, "mods");
                             if (Directory.Exists(modsFolder))
                             {
                                 foreach (var mod in mods)
@@ -386,21 +395,22 @@ namespace TCM_Launcher.Services
             }
         }
 
-        public async Task CreateProfileManifest(string profileId, string profileName, string mcVersion, LoaderType loaderType, string? loaderVersion, string? modpackId)
+        public async Task CreateProfileManifestAsync(GameProfile profile, ProfileSettings settings)
         {
-            string destPath = Path.Combine(Constants.ProfilesPath, profileId, Constants.ProfileManifest);
+            string destPath = Path.Combine(Constants.ProfilesPath, profile.Id, Constants.ProfileManifest);
             try
             {
                 ProfileModpackManifest manifest = new ProfileModpackManifest
                 {
-                    ProfileName = profileName,
+                    ProfileName = profile.ProfileName,
                     Dependencies = new ModpackDependency
                     {
-                        MinecraftVersion = mcVersion,
-                        LoaderType = loaderType,
-                        LoaderVersion = loaderVersion,
+                        MinecraftVersion = profile.MCVersion,
+                        LoaderType = profile.LoaderType,
+                        LoaderVersion = profile.LoaderVersion,
                     },
-                    ModpackId = modpackId
+                    ModpackId = profile.ModpackId,
+                    Settings = settings
                 };
 
                 string json = JsonSerializer.Serialize(manifest);
@@ -415,12 +425,10 @@ namespace TCM_Launcher.Services
         public async Task<ProfileModpackManifest> LoadManifestAsync(string profileId)
         {
             string path = GetManifestPath(profileId);
-
             if (!File.Exists(path)) return new ProfileModpackManifest();
 
-            string json = await File.ReadAllTextAsync(path);
-            
-            return JsonSerializer.Deserialize<ProfileModpackManifest>(json) 
+            await using var stream = File.OpenRead(path);
+            return JsonSerializer.Deserialize<ProfileModpackManifest>(stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true})
                 ?? new ProfileModpackManifest();
         }
 
@@ -569,18 +577,20 @@ namespace TCM_Launcher.Services
                 GameProfile? p = null;
                 if (!update)
                 {
-                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.LoaderType, manifest.Dependencies.LoaderVersion, manifest.ModpackId, modpack.ReleaseNumber);
+                    p = await gameProfileService.AddProfileAsync(manifest.ProfileName, manifest.Dependencies.MinecraftVersion, manifest.Dependencies.LoaderType, manifest.Dependencies.LoaderVersion, manifest.ModpackId, modpack?.ReleaseNumber);
                     if (p != null)
                     {
                         var settings = await profileSettingsService.SetProfileSettingsAsync(new ProfileSettings
                         {
                             GameProfileId = p.Id,
-                            Ram = Constants.DefaultRam
+                            Ram = manifest.Settings.Ram ?? Constants.DefaultRam,
+                            JVMArgs = manifest.Settings.JVMArgs
                         });
                     }
                     else return null;
                 }
-                else p = await gameProfileService.GetProfileAsync(profileToUpdate.Id);
+                else
+                    p = await gameProfileService.GetProfileAsync(profileToUpdate.Id);
                 await ImportModpackAsync(p.Id, filePath);
                 if (p != null && !update)
                 {

@@ -13,7 +13,6 @@ namespace TCM_Launcher.Interfaces
     {
         public event Action<ViewModelBase>? ShowOverlayRequested;
         public event Action? CloseOverlayRequested;
-
         Task<FirestoreModpack?> ShowExportModpackPanelAsync(GameProfile profile, List<ProfileModViewModel> allProfileMods);
         void ShowFriendSearch();
         Task<(string? filePath, ProfileModInfo? modInfo)?> ShowModImportPanel(ProfileModInfo? details = null);
