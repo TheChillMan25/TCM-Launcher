@@ -6,7 +6,11 @@ namespace TCM_Launcher.Core.Utils
 {
     public static class Constants
     {
+#if DEBUG
+        private static readonly string launcherFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TCM Launcher Debug");
+#else
         private static readonly string launcherFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TCM Launcher");
+#endif
         public static readonly string LauncherFolder = PathUtils.GetSafePath(launcherFolder);
         public static readonly string SharedPath = Path.Combine(LauncherFolder, "shared");
         public static readonly string ProfilesPath = Path.Combine(LauncherFolder, "profiles");

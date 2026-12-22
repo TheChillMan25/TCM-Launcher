@@ -17,11 +17,6 @@ namespace TCM_Launcher.View.UserControls.Sidebars
             viewModel.ShowHome();
         }
 
-        private async void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
-        {
-            if (viewModel != null) await viewModel.InitializeAsync();
-        }
-
         private void SettingsButton_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             viewModel.ShowAppSettings();

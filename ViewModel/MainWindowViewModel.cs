@@ -221,6 +221,7 @@ namespace TCM_Launcher.ViewModel
         public async Task OnLoadedAsync()
         {
             await InitializeLauncherAsync();
+            await LeftSidebarViewModel.CheckForUpdatesAsync();
         }
 
         private async Task InitializeLauncherAsync()
@@ -241,7 +242,7 @@ namespace TCM_Launcher.ViewModel
                 progress.Report((10, "Loading..."));
                 versionService.StartVersionCheck();
                 appSettingsService.StartLoadingSettings();
-                await Task.WhenAll(profilesViewModel.Initialize(progress), RightSidebarViewModel.MicrosoftLoginAsync(true, progress));
+                await Task.WhenAll(profilesViewModel.Initialize(progress), RightSidebarViewModel.MicrosoftLoginAsync(true, progress), LeftSidebarViewModel.LoadServersAsync());
                 progress.Report((100, "Initialization successful"));
                 await Task.Delay(150);
 
