@@ -64,21 +64,12 @@ namespace TCM_Launcher.ViewModel.UserControls.Sidebars
             } 
         }
 
-        public async Task InitializeAsync()
-        {
-            var loadProfilesTask = LoadServersAsync();
-            var checkUpdatesTask = CheckForUpdatesAsync();
-
-            await Task.WhenAll(loadProfilesTask, checkUpdatesTask);
-        }
-
-
         public async Task CheckForUpdatesAsync()
         {
-            #if DEBUG
-                Console.WriteLine("Developer mode: Update check cancelled.");
-                return;
-            #endif
+#if DEBUG
+            Console.WriteLine("Developer mode: Update check cancelled.");
+            return;
+#endif
 
             try
             {

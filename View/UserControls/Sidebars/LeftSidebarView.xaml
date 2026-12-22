@@ -7,8 +7,7 @@
              xmlns:converters="clr-namespace:TCM_Launcher.Core.Utils.Converters"
              xmlns:fa="http://schemas.fontawesome.io/icons/"
              mc:Ignorable="d" 
-             d:DesignHeight="800" d:DesignWidth="250"
-             Loaded="OnLoaded">
+             d:DesignHeight="800" d:DesignWidth="250">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
